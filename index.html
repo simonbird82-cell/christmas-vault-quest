@@ -2680,24 +2680,41 @@
        ------------------------------------------------------------------------- */
     function initBraziersGame(board, cfg, onWin) {
       const sourcePos = { x: 50, y: 86 };
-      const positions = cfg.count <= 3
+      const basePositions = cfg.count <= 3
         ? [
-            { x: 20, y: 22 }, { x: 50, y: 18 }, { x: 80, y: 22 }
+            { x: 20, y: 22, ax: 5, ay: 4, sx: 0.9, sy: 1.1, p: 0.0 },
+            { x: 50, y: 18, ax: 7, ay: 4, sx: 0.8, sy: 1.0, p: 2.1 },
+            { x: 80, y: 22, ax: 5, ay: 4, sx: 0.9, sy: 1.1, p: 4.2 }
           ].slice(0, cfg.count)
         : [
-            { x: 18, y: 66 }, { x: 20, y: 22 }, { x: 50, y: 16 }, { x: 80, y: 22 }, { x: 82, y: 66 }
+            { x: 18, y: 66, ax: 4, ay: 5, sx: 0.85, sy: 1.05, p: 0.3 },
+            { x: 20, y: 22, ax: 5, ay: 5, sx: 0.95, sy: 0.80, p: 1.6 },
+            { x: 50, y: 16, ax: 8, ay: 4, sx: 0.75, sy: 1.10, p: 2.9 },
+            { x: 80, y: 22, ax: 5, ay: 5, sx: 0.90, sy: 0.85, p: 4.2 },
+            { x: 82, y: 66, ax: 4, ay: 5, sx: 0.85, sy: 1.05, p: 5.4 }
           ].slice(0, cfg.count);
 
-      const puddlePos = cfg.puddles === 1
-        ? [{ x: 50, y: 50 }]
-        : [{ x: 38, y: 46 }, { x: 62, y: 46 }];
+      const basePuddles = cfg.puddles === 1
+        ? [{ x: 50, y: 50, ax: 14, ay: 8, sx: 1.05, sy: 0.85, p: 0.5 }]
+        : [
+            { x: 36, y: 46, ax: 7, ay: 9, sx: 1.05, sy: 0.90, p: 0.0 },
+            { x: 64, y: 46, ax: 7, ay: 9, sx: 1.05, sy: 0.90, p: Math.PI }
+          ];
+
+      const positions = basePositions.map(b => ({ x: b.x, y: b.y }));
+      const puddlePos = basePuddles.map(p => ({ x: p.x, y: p.y }));
 
       let litSet = new Set();
       let isDragging = false;
       let won = false;
       let winTimer = null;
       let splashTimers = [];
+      let animId = null;
+      let flamePx = null;
+      let flamePy = null;
+      const startTime = performance.now();
       activeCleanup = () => {
+        cancelAnimationFrame(animId);
         clearTimeout(winTimer);
         splashTimers.forEach(clearTimeout);
       };
@@ -2750,21 +2767,20 @@
 
       function returnFlameToSource() {
         isDragging = false;
+        flamePx = null;
+        flamePy = null;
         flameEl.classList.remove("dragging");
         flameEl.classList.add("returning");
         flameEl.style.left = `${sourcePos.x}%`;
         flameEl.style.top = `${sourcePos.y}%`;
       }
 
-      function moveFlameToClient(clientX, clientY) {
+      function checkCollisions() {
+        if (!isDragging || won || flamePx === null || flamePy === null) return;
         const rect = field.getBoundingClientRect();
         const flameR = (flameEl.offsetWidth || 44) * 0.36;
-        const clampPad = Math.max(16, flameR);
-        const px = Math.max(clampPad, Math.min(rect.width - clampPad, clientX - rect.left));
-        const py = Math.max(clampPad, Math.min(rect.height - clampPad, clientY - rect.top));
-        flameEl.style.left = `${px}px`;
-        flameEl.style.top = `${py}px`;
-        FX.ember(rect.left + px, rect.top + py);
+        const px = flamePx;
+        const py = flamePy;
 
         // Check water puddle collision first
         for (let i = 0; i < puddlePos.length; i++) {
@@ -2817,6 +2833,43 @@
           }
         }
       }
+
+      function moveFlameToClient(clientX, clientY) {
+        const rect = field.getBoundingClientRect();
+        const flameR = (flameEl.offsetWidth || 44) * 0.36;
+        const clampPad = Math.max(16, flameR);
+        flamePx = Math.max(clampPad, Math.min(rect.width - clampPad, clientX - rect.left));
+        flamePy = Math.max(clampPad, Math.min(rect.height - clampPad, clientY - rect.top));
+        flameEl.style.left = `${flamePx}px`;
+        flameEl.style.top = `${flamePy}px`;
+        FX.ember(rect.left + flamePx, rect.top + flamePy);
+        checkCollisions();
+      }
+
+      function animateField(now) {
+        if (won || !field.isConnected) return;
+        const t = (now - startTime) / 1000;
+
+        for (let i = 0; i < basePositions.length; i++) {
+          const b = basePositions[i];
+          positions[i].x = b.x + b.ax * Math.sin(t * b.sx + b.p);
+          positions[i].y = b.y + b.ay * Math.cos(t * b.sy + b.p);
+          brazierEls[i].style.left = `${positions[i].x}%`;
+          brazierEls[i].style.top = `${positions[i].y}%`;
+        }
+
+        for (let i = 0; i < basePuddles.length; i++) {
+          const p = basePuddles[i];
+          puddlePos[i].x = p.x + p.ax * Math.sin(t * p.sx + p.p);
+          puddlePos[i].y = p.y + p.ay * Math.cos(t * p.sy + p.p * 0.7);
+          puddleEls[i].style.left = `${puddlePos[i].x}%`;
+          puddleEls[i].style.top = `${puddlePos[i].y}%`;
+        }
+
+        checkCollisions();
+        animId = requestAnimationFrame(animateField);
+      }
+      animId = requestAnimationFrame(animateField);
 
       function startDrag(e) {
         if (won) return;
