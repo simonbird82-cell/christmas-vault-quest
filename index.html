@@ -1,0 +1,3760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>The Sealed Vault Quest | ひみつのとびら</title>
+  <style>
+    :root {
+      --bg-dark: #0a120f;
+      --bg-panel: #13201b;
+      --bg-card: #1a2c25;
+      --stone-light: #647b71;
+      --stone-mid: #34473f;
+      --stone-dark: #1b2621;
+      --gold: #f5ce5b;
+      --gold-dim: #a8842a;
+      --emerald: #3cf0a0;
+      --cyan: #3de8ff;
+      --crimson: #f25c6b;
+      --text-main: #f4f8f5;
+      --text-muted: #9db6aa;
+      --border-pixel: #7e9b8e;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    button {
+      touch-action: manipulation;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #070b09;
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Maru Gothic ProN", "Yu Gothic", "Segoe UI", sans-serif;
+      display: flex;
+      justify-content: center;
+      min-height: 100dvh;
+    }
+
+    #app-shell {
+      width: 100%;
+      max-width: 1120px;
+      min-height: 100dvh;
+      background: radial-gradient(circle at top, #1b2b24 0%, var(--bg-dark) 75%);
+      border-left: 2px solid #26362f;
+      border-right: 2px solid #26362f;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* TOP HUD */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: rgba(12, 19, 16, 0.92);
+      border-bottom: 2px solid var(--stone-mid);
+      z-index: 20;
+    }
+
+    .brand-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .crest-counter {
+      background: var(--bg-card);
+      border: 2px solid var(--gold-dim);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    .hud-btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 2px solid var(--stone-light);
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* RUBY FURIGANA STYLING */
+    ruby {
+      ruby-align: center;
+    }
+    rt {
+      font-size: 0.58em;
+      color: var(--gold);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    /* BILINGUAL DISPLAY MODES (Japanese always starts on a new line) */
+    .txt-en {
+      display: block;
+    }
+    .txt-ja {
+      display: block;
+      line-height: 1.85;
+      margin-top: 4px;
+      color: #e6f2ec;
+    }
+    button .txt-ja,
+    .rpg-speaker .txt-ja,
+    .source-label .txt-ja,
+    .trial-title .txt-ja,
+    .cast-label .txt-ja {
+      margin-top: 2px;
+      line-height: 1.45;
+      color: inherit;
+    }
+    button .txt-ja {
+      font-size: 0.88em;
+    }
+    body.lang-en .txt-ja { display: none; }
+    body.lang-ja .txt-en { display: none; }
+
+    /* MAIN VIEWPORT & SCREEN TRANSITIONS */
+    main {
+      flex: 1;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    main.view-exit {
+      opacity: 0;
+      transform: translateY(8px) scale(0.985);
+    }
+
+    main.view-enter {
+      animation: screenEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes screenEnter {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .hub-layout,
+    .trial-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .trial-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* DIALOGUE / RPG TEXT BOX */
+    .rpg-box {
+      background: rgba(15, 24, 20, 0.95);
+      border: 3px solid var(--border-pixel);
+      box-shadow: inset 0 0 0 2px #0d1411, 0 6px 16px rgba(0, 0, 0, 0.5);
+      border-radius: 10px;
+      padding: 12px 14px;
+      position: relative;
+    }
+
+    .rpg-speaker {
+      display: inline-block;
+      background: var(--gold);
+      color: #161204;
+      font-weight: 800;
+      font-size: 0.76rem;
+      padding: 3px 10px;
+      border-radius: 4px;
+      letter-spacing: 0.03em;
+      margin-bottom: 6px;
+      line-height: 1.3;
+    }
+
+    .rpg-text {
+      font-size: 0.95rem;
+      line-height: 1.45;
+    }
+
+    /* CHARACTER CAST BAR */
+    .cast-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-panel);
+      border: 2px solid var(--stone-mid);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+
+    .cast-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .avatar-frame {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      border: 2px solid var(--stone-light);
+      background: #101815;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .avatar-frame.active-hero {
+      border-color: var(--gold);
+      box-shadow: 0 0 10px rgba(245, 200, 76, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .avatar-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .cast-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .cast-label strong {
+      display: block;
+      color: var(--text-main);
+      font-size: 0.85rem;
+    }
+
+    /* ANCIENT VAULT DOOR (HUB SCREEN) */
+    .vault-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .vault-door {
+      width: 100%;
+      max-width: 360px;
+      aspect-ratio: 1 / 1.08;
+      background: linear-gradient(180deg, #3c4a43 0%, #242e29 100%);
+      border: 6px solid #596961;
+      border-radius: 160px 160px 14px 14px;
+      position: relative;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.75), 0 10px 25px rgba(0, 0, 0, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.8s ease, filter 0.8s ease;
+    }
+
+    .vault-door.unlocked-ready {
+      border-color: var(--gold);
+      box-shadow: inset 0 0 30px rgba(245, 200, 76, 0.35), 0 0 28px rgba(245, 200, 76, 0.45);
+    }
+
+    .vault-seam {
+      position: absolute;
+      width: 4px;
+      height: 100%;
+      background: #141a17;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .vault-core {
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      background: #18211d;
+      border: 4px solid var(--stone-light);
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px;
+      box-shadow: 0 0 16px rgba(0, 0, 0, 0.8);
+    }
+
+    .vault-door.unlocked-ready .vault-core {
+      border-color: var(--gold);
+      background: #2b2410;
+      cursor: pointer;
+      animation: pulseGold 1.5s infinite;
+    }
+
+    @keyframes pulseGold {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 12px rgba(245, 200, 76, 0.5); }
+      50% { transform: scale(1.06); box-shadow: 0 0 24px rgba(245, 200, 76, 0.9); }
+    }
+
+    .crest-socket {
+      position: absolute;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: #131a17;
+      border: 3px dashed #4a5952;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+      transform: translate(-50%, -50%);
+      transition: all 0.4s ease;
+    }
+
+    .crest-socket.filled {
+      border: 3px solid var(--gold);
+      background: radial-gradient(circle, #384f43 0%, #1b2922 100%);
+      box-shadow: 0 0 14px rgba(56, 217, 137, 0.55);
+    }
+
+    .crest-gem {
+      font-size: 1.35rem;
+      line-height: 1;
+    }
+
+    .crest-tag {
+      font-size: 0.55rem;
+      font-weight: 800;
+      background: rgba(0, 0, 0, 0.78);
+      color: var(--gold);
+      padding: 1px 4px;
+      border-radius: 3px;
+      margin-top: 2px;
+      white-space: nowrap;
+      max-width: 68px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* BUTTONS */
+    .btn-primary {
+      background: linear-gradient(180deg, #f8d463 0%, #d9a426 100%);
+      color: #1c1503;
+      border: 2px solid #fff0b3;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+      box-shadow: 0 4px 0 #8a6411;
+    }
+    .btn-primary:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #8a6411;
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 2px solid var(--stone-light);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* TRIAL ARENA */
+    .trial-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-card);
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 2px solid var(--gold-dim);
+    }
+
+    .trial-title {
+      font-weight: 800;
+      color: var(--gold);
+      font-size: 0.95rem;
+    }
+
+    .difficulty-pill {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: #23382e;
+      color: var(--emerald);
+      border: 1px solid var(--emerald);
+    }
+
+    .arena-board {
+      background: #121b17;
+      border: 3px solid var(--stone-light);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 290px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      touch-action: manipulation;
+    }
+
+    /* MINI-GAME SPECIFIC STYLES */
+    /* Stage 1: Braziers */
+    .brazier-field {
+      width: 100%;
+      height: 280px;
+      position: relative;
+      background: radial-gradient(circle, #1e2d26 0%, #101814 100%);
+      border-radius: 8px;
+      overflow: hidden;
+      touch-action: none;
+    }
+    .brazier-node, .puddle-node, .source-pedestal, .drag-flame {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .brazier-node {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: #2c3531;
+      border: 3px solid #6a7a73;
+      font-size: 1.45rem;
+      transition: transform 0.15s, box-shadow 0.2s;
+      pointer-events: none;
+    }
+    .brazier-node.lit {
+      background: #472810;
+      border-color: var(--gold);
+      box-shadow: 0 0 18px #ff8c24;
+    }
+    .brazier-num {
+      position: absolute;
+      bottom: -8px;
+      background: #0e1512;
+      color: var(--gold);
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 0 5px;
+      border-radius: 4px;
+      border: 1px solid var(--gold-dim);
+    }
+    .puddle-node {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: rgba(45, 145, 220, 0.35);
+      border: 2px dashed #4cd4f5;
+      font-size: 1.25rem;
+      pointer-events: none;
+      transition: transform 0.15s, background 0.15s;
+    }
+    .puddle-node.splash {
+      transform: translate(-50%, -50%) scale(1.25);
+      background: rgba(242, 92, 92, 0.5);
+      border-color: var(--crimson);
+    }
+    .source-pedestal {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #5e310c 0%, #2a1808 100%);
+      border: 3px solid var(--gold);
+      box-shadow: 0 0 16px rgba(255, 140, 36, 0.55);
+      cursor: grab;
+      z-index: 4;
+    }
+    .source-label {
+      position: absolute;
+      bottom: -14px;
+      background: #0e1512;
+      color: var(--gold);
+      font-size: 0.62rem;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--gold-dim);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .drag-flame {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff2a6 0%, #ff9924 55%, rgba(255, 92, 20, 0.2) 100%);
+      box-shadow: 0 0 18px #ff8c24;
+      font-size: 1.7rem;
+      cursor: grab;
+      z-index: 10;
+      touch-action: none;
+    }
+    .drag-flame.returning {
+      transition: left 0.22s ease, top 0.22s ease, transform 0.15s ease;
+    }
+    .drag-flame.dragging {
+      cursor: grabbing;
+      transform: translate(-50%, -50%) scale(1.18);
+      box-shadow: 0 0 28px #ffb84d;
+    }
+
+    /* Stage 2: Causeway Grid */
+    .causeway-grid {
+      display: grid;
+      gap: 8px;
+      width: 100%;
+      max-width: 280px;
+    }
+    .stone-tile {
+      aspect-ratio: 1;
+      background: #2b3832;
+      border: 2px solid #52635b;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .stone-tile.glow {
+      background: #1f5c43;
+      border-color: var(--emerald);
+      box-shadow: 0 0 14px var(--emerald);
+    }
+    .stone-tile.wrong {
+      background: #5c1f24;
+      border-color: var(--crimson);
+    }
+
+    /* Stage 3: Rune Boulders */
+    .sokoban-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      grid-template-rows: repeat(6, 1fr);
+      gap: 3px;
+      width: 252px;
+      height: 252px;
+      background: #0b110e;
+      padding: 4px;
+      border-radius: 8px;
+    }
+    .soko-cell {
+      background: #1e2924;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .soko-wall { background: #485750; border: 1px solid #6b7d75; }
+    .soko-switch { background: #2e2914; box-shadow: inset 0 0 8px var(--gold); }
+    .dpad-controls {
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .dpad-btn {
+      height: 44px;
+      background: var(--bg-card);
+      border: 2px solid var(--stone-light);
+      color: var(--text-main);
+      border-radius: 8px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .dpad-btn:active { background: var(--stone-mid); }
+
+    /* Stage 4: Crystal Resonance */
+    .crystal-pad-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 110px);
+      gap: 14px;
+      margin: 8px 0;
+    }
+    .crystal-btn {
+      height: 96px;
+      border-radius: 14px;
+      border: 3px solid rgba(255, 255, 255, 0.25);
+      font-size: 2rem;
+      cursor: pointer;
+      opacity: 0.72;
+      transition: transform 0.1s, opacity 0.15s, box-shadow 0.15s;
+    }
+    .crystal-btn.active {
+      opacity: 1;
+      transform: scale(1.06);
+      box-shadow: 0 0 24px currentColor;
+    }
+
+    /* Stage 5: Sunbeam Mirrors */
+    .mirror-grid {
+      display: grid;
+      gap: 4px;
+      background: #0c120f;
+      padding: 6px;
+      border-radius: 8px;
+    }
+    .mirror-cell {
+      width: 48px;
+      height: 48px;
+      background: #1b2621;
+      border: 1px solid #33423b;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      font-size: 1.25rem;
+    }
+    .mirror-cell.clickable {
+      cursor: pointer;
+      border-color: var(--cyan);
+      background: #1b3136;
+    }
+    .mirror-cell.lit-beam {
+      box-shadow: inset 0 0 12px rgba(245, 200, 76, 0.65);
+      background: #2e2d18;
+    }
+
+    /* Stage 6: Spirit Hide-and-Seek */
+    .grove-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+      max-width: 278px;
+    }
+    .stump-hole {
+      aspect-ratio: 1;
+      min-height: 76px;
+      background: #1c2922;
+      border: 2px solid #485950;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      cursor: pointer;
+    }
+
+    /* Stage 7: Relic Rings */
+    .rings-stage {
+      position: relative;
+      width: 230px;
+      height: 230px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .astrolabe-ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 12px solid #3c4d45;
+      box-shadow: 0 0 0 2px #6b8076;
+      transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+      cursor: pointer;
+    }
+    .ring-marker {
+      position: absolute;
+      top: -13px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 14px;
+      height: 14px;
+      background: var(--gold);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--gold);
+    }
+    .top-pointer {
+      position: absolute;
+      top: -12px;
+      font-size: 1.1rem;
+      color: var(--emerald);
+      z-index: 10;
+    }
+
+    /* Stage 8: Vault Charge */
+    .gauge-track {
+      width: 100%;
+      max-width: 280px;
+      height: 32px;
+      background: #1b2420;
+      border: 3px solid var(--stone-light);
+      border-radius: 99px;
+      position: relative;
+      overflow: hidden;
+      margin: 14px 0;
+    }
+    .gauge-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--emerald), var(--gold));
+      width: 0%;
+      transition: width 0.08s linear;
+    }
+    .timing-zone {
+      position: absolute;
+      top: 0;
+      height: 100%;
+      background: rgba(245, 200, 76, 0.45);
+      border-left: 2px solid var(--gold);
+      border-right: 2px solid var(--gold);
+    }
+    .timing-needle {
+      position: absolute;
+      top: 0;
+      width: 6px;
+      height: 100%;
+      background: #ffffff;
+      box-shadow: 0 0 10px #fff;
+    }
+
+    /* FINALE VIDEO OVERLAY */
+    .finale-frame {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border: 3px solid var(--gold);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .finale-frame iframe, .finale-frame video {
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    /* PLAYTEST SIMULATOR BAR */
+    #test-bar {
+      background: #0b100e;
+      border-top: 2px dashed #40524a;
+      padding: 10px 12px;
+      font-size: 0.76rem;
+    }
+    .test-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .test-chip {
+      background: #19241f;
+      color: #cde0d7;
+      border: 1px solid #3c4f46;
+      border-radius: 5px;
+      padding: 5px 6px;
+      font-size: 0.72rem;
+      text-align: left;
+      cursor: pointer;
+    }
+    .test-chip.done {
+      opacity: 0.5;
+      text-decoration: line-through;
+    }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--bg-panel);
+      border: 3px solid var(--gold);
+      border-radius: 12px;
+      padding: 16px;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .boulders-layout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* TABLET & WIDE SCREEN OPTIMIZATION (Maximise Play Area Real Estate) */
+    @media (min-width: 760px) {
+      main {
+        padding: 16px 20px;
+        gap: 14px;
+      }
+
+      .hub-layout {
+        display: grid;
+        grid-template-columns: minmax(270px, 340px) 1fr;
+        align-items: center;
+        gap: 24px;
+      }
+
+      .vault-door {
+        max-width: 440px;
+        border-radius: 210px 210px 18px 18px;
+      }
+      .vault-core {
+        width: 126px;
+        height: 126px;
+      }
+      .crest-socket {
+        width: 72px;
+        height: 72px;
+      }
+      .crest-gem {
+        font-size: 1.65rem;
+      }
+      .crest-tag {
+        font-size: 0.64rem;
+        max-width: 82px;
+      }
+
+      .trial-layout {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        flex: 1;
+      }
+
+      .arena-board {
+        flex: 1;
+        min-height: 460px;
+        padding: 20px;
+      }
+
+      /* Stage 1: Braziers scaled for tablet */
+      .brazier-field {
+        height: min(58vh, 460px);
+        min-height: 360px;
+      }
+      .brazier-node {
+        width: 68px;
+        height: 68px;
+        font-size: 1.85rem;
+      }
+      .puddle-node {
+        width: 64px;
+        height: 64px;
+        font-size: 1.55rem;
+      }
+      .source-pedestal {
+        width: 76px;
+        height: 76px;
+      }
+      .drag-flame {
+        width: 64px;
+        height: 64px;
+        font-size: 2.1rem;
+      }
+
+      /* Stage 2: Causeway scaled for tablet */
+      .causeway-grid {
+        max-width: 410px;
+        gap: 12px;
+      }
+      .stone-tile {
+        font-size: 1.85rem;
+      }
+
+      /* Stage 3: Rune Boulders side-by-side on tablet */
+      .boulders-layout {
+        flex-direction: row;
+        gap: 28px;
+      }
+      .sokoban-grid {
+        width: 360px;
+        height: 360px;
+        gap: 4px;
+        padding: 6px;
+      }
+      .soko-cell {
+        font-size: 1.85rem;
+      }
+      .dpad-controls {
+        grid-template-columns: repeat(3, 64px);
+        gap: 8px;
+      }
+      .dpad-btn {
+        height: 56px;
+        font-size: 1.35rem;
+      }
+
+      /* Stage 4: Crystal Resonance scaled for tablet */
+      .crystal-pad-grid {
+        grid-template-columns: repeat(2, 165px);
+        gap: 20px;
+      }
+      .crystal-btn {
+        height: 132px;
+        font-size: 2.6rem;
+      }
+
+      /* Stage 5: Sunbeam Mirrors scaled for tablet */
+      .mirror-grid {
+        --mirror-cell: 68px;
+        gap: 6px;
+        padding: 10px;
+      }
+      .mirror-cell {
+        width: 68px;
+        height: 68px;
+        font-size: 1.7rem;
+      }
+
+      /* Stage 6: Spirits scaled for tablet */
+      .grove-grid {
+        max-width: 440px;
+        gap: 16px;
+      }
+      .stump-hole {
+        font-size: 2.8rem;
+      }
+
+      /* Stage 7: Relic Rings scaled for tablet */
+      .rings-stage {
+        width: 340px;
+        height: 340px;
+      }
+      .astrolabe-ring {
+        border-width: 16px;
+      }
+      .ring-marker {
+        width: 18px;
+        height: 18px;
+        top: -17px;
+      }
+      .top-pointer {
+        font-size: 1.45rem;
+        top: -18px;
+      }
+
+      /* Stage 8: Vault Charge scaled for tablet */
+      .gauge-track {
+        max-width: 480px;
+        height: 44px;
+        margin: 22px 0;
+      }
+
+      /* Finale & Test Bar */
+      .finale-frame {
+        max-width: 760px;
+        margin: 0 auto;
+      }
+      .test-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    /* =========================================================================
+       BOTW / TOTK ANCIENT SHRINE VISUAL OVERHAUL & FX STYLES
+       ========================================================================= */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    #app-shell {
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(60, 240, 160, 0.10) 0%, transparent 55%),
+        radial-gradient(circle at 18% 85%, rgba(245, 206, 91, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 82% 80%, rgba(61, 232, 255, 0.08) 0%, transparent 45%),
+        linear-gradient(180deg, #13221c 0%, #09100d 100%);
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
+    }
+
+    header {
+      background: linear-gradient(180deg, rgba(13, 24, 20, 0.96) 0%, rgba(10, 18, 15, 0.94) 100%);
+      border-bottom: 2px solid rgba(245, 206, 91, 0.28);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .rpg-box {
+      background: linear-gradient(180deg, rgba(18, 31, 26, 0.96) 0%, rgba(11, 20, 16, 0.97) 100%);
+      border: 2px solid rgba(245, 206, 91, 0.42);
+      box-shadow:
+        inset 0 0 0 1px rgba(60, 240, 160, 0.12),
+        inset 0 1px 18px rgba(60, 240, 160, 0.06),
+        0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .arena-board {
+      background:
+        radial-gradient(circle at 50% 45%, rgba(34, 58, 48, 0.65) 0%, rgba(12, 21, 17, 0.96) 80%);
+      border: 2px solid rgba(126, 155, 142, 0.55);
+      box-shadow:
+        inset 0 0 32px rgba(0, 0, 0, 0.7),
+        inset 0 0 0 1px rgba(245, 206, 91, 0.16),
+        0 10px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Animated Shrine Sprites */
+    .sprite-svg {
+      width: 78%;
+      height: 78%;
+      display: block;
+      pointer-events: none;
+    }
+    .sprite-svg-full {
+      width: 92%;
+      height: 92%;
+      display: block;
+      pointer-events: none;
+    }
+
+    @keyframes flameFlicker {
+      0%, 100% { transform: scale(1) rotate(-1.5deg); filter: drop-shadow(0 0 8px rgba(255, 158, 44, 0.85)); }
+      50% { transform: scale(1.07, 1.12) rotate(1.5deg); filter: drop-shadow(0 0 14px rgba(255, 210, 90, 1)); }
+    }
+    .flame-anim {
+      animation: flameFlicker 0.65s ease-in-out infinite;
+      transform-origin: center 75%;
+    }
+
+    @keyframes spiritPop {
+      0% { transform: scale(0.3) translateY(14px); opacity: 0; }
+      70% { transform: scale(1.1) translateY(-3px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .spirit-pop {
+      animation: spiritPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes shrineShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .shake-hit {
+      animation: shrineShake 0.28s ease;
+    }
+
+    @keyframes floatPop {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
+      100% { opacity: 0; transform: translate(-50%, -34px) scale(1.15); }
+    }
+    .float-score {
+      position: absolute;
+      left: 50%;
+      top: 18%;
+      font-weight: 900;
+      font-size: 1.15rem;
+      color: var(--emerald);
+      text-shadow: 0 0 10px rgba(60, 240, 160, 0.9);
+      pointer-events: none;
+      animation: floatPop 0.55s ease-out forwards;
+      z-index: 20;
+    }
+
+    /* Ancient Vault Door Architectural Upgrade & Split Animation */
+    .vault-door {
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 48%, #2a3d35 0%, #17231e 72%, #101815 100%);
+      border: 6px solid #5d7369;
+    }
+    .vault-slab {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 50%;
+      background:
+        repeating-linear-gradient(135deg, rgba(255,255,255,0.025) 0 8px, transparent 8px 18px),
+        linear-gradient(180deg, #33473e 0%, #1c2923 100%);
+      transition: transform 1.15s cubic-bezier(0.32, 0, 0.2, 1);
+      z-index: 1;
+    }
+    .vault-slab-left {
+      left: 0;
+      border-right: 2px solid #0d1411;
+    }
+    .vault-slab-right {
+      right: 0;
+      border-left: 2px solid #0d1411;
+    }
+    .vault-light-burst {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, #fffbe0 0%, rgba(245, 206, 91, 0.85) 35%, rgba(60, 240, 160, 0.3) 70%, transparent 100%);
+      opacity: 0;
+      transition: opacity 0.9s ease;
+      z-index: 0;
+    }
+    .vault-door.opening .vault-slab-left {
+      transform: translateX(-82%);
+    }
+    .vault-door.opening .vault-slab-right {
+      transform: translateX(82%);
+    }
+    .vault-door.opening .vault-light-burst {
+      opacity: 1;
+    }
+    .vault-door.opening .vault-circuits,
+    .vault-door.opening .crest-socket,
+    .vault-door.opening .vault-core {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.85);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    .vault-door.opening .vault-core,
+    .vault-door.opening .vault-circuits {
+      transform: scale(1.1);
+    }
+    .vault-circuits {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+    @keyframes circuitPulse {
+      0%, 100% { stroke-opacity: 0.65; }
+      50% { stroke-opacity: 1; }
+    }
+    .circuit-lit {
+      animation: circuitPulse 2s ease-in-out infinite;
+      filter: drop-shadow(0 0 4px currentColor);
+    }
+
+    .flying-crest {
+      position: absolute;
+      width: 58px;
+      height: 58px;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) scale(1.9);
+      z-index: 18;
+      pointer-events: none;
+      filter: drop-shadow(0 0 18px rgba(245, 206, 91, 0.95));
+      transition: left 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+                  top 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes socketLockPop {
+      0% { transform: translate(-50%, -50%) scale(0.8); }
+      45% { transform: translate(-50%, -50%) scale(1.24); }
+      100% { transform: translate(-50%, -50%) scale(1); }
+    }
+    .crest-socket.just-locked {
+      animation: socketLockPop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Stage 5: Live SVG Laser Overlay */
+    .mirror-stage-wrap {
+      position: relative;
+      display: inline-block;
+    }
+    .mirror-beam-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* Stage 7: Ornate Astrolabe Rings */
+    .astrolabe-ring {
+      border-color: #344940;
+      box-shadow:
+        inset 0 0 0 2px rgba(245, 206, 91, 0.35),
+        0 0 0 2px rgba(100, 136, 120, 0.7),
+        0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+    .astrolabe-ring.aligned {
+      border-color: #2f5c49;
+      box-shadow:
+        inset 0 0 0 2px rgba(60, 240, 160, 0.8),
+        0 0 14px rgba(60, 240, 160, 0.55);
+    }
+
+    /* Stage 6: Relative container for floating +1 popups */
+    .stump-hole {
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 65%, #23382d 0%, #131e18 100%);
+    }
+  </style>
+</head>
+<body class="lang-both">
+  <canvas id="fx-canvas"></canvas>
+  <div id="app-shell">
+    <header>
+      <div class="brand-badge" id="secret-parent-trigger" title="Tap 5x for Parent Recovery">
+        <div class="crest-counter">
+          <span>💠</span>
+          <span id="hud-crest-count">0 / 8</span>
+        </div>
+      </div>
+      <div class="hud-controls">
+        <button class="hud-btn" id="btn-home" onclick="showHub()">⛩️ Door</button>
+        <button class="hud-btn" id="btn-lang" onclick="cycleLanguage()">EN + 日</button>
+        <button class="hud-btn" id="btn-sound" onclick="toggleSound()">🔊</button>
+      </div>
+    </header>
+
+    <main id="main-view"></main>
+
+    <!-- PLAYTEST SIMULATOR (Set GAME_CONFIG.showTestBar = false before final deployment) -->
+    <section id="test-bar"></section>
+  </div>
+
+  <!-- HIDDEN PARENT OVERRIDE MODAL (Tap top-left counter 5 times) -->
+  <div class="modal-backdrop" id="parent-modal">
+    <div class="modal-card">
+      <h3 style="margin-top:0; color:var(--gold);">🛠️ Parent Recovery & Settings</h3>
+      <p style="font-size:0.82rem; color:var(--text-muted);">
+        Manually toggle unlocked crests or reset progress if needed on Christmas morning.
+      </p>
+      <div id="parent-socket-list" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:12px;"></div>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <button class="btn-secondary" style="flex:1;" onclick="resetAllProgress()">Reset All</button>
+        <button class="btn-secondary" style="flex:1;" onclick="unlockAllDebug()">Unlock All 8</button>
+      </div>
+      <button class="btn-primary" onclick="closeParentModal()">Close</button>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. EASY CONFIGURATION & STAGE TUNING
+       ========================================================================= */
+    const GAME_CONFIG = {
+      // Google Drive embed link format: "https://drive.google.com/file/d/YOUR_FILE_ID/preview"
+      // Or local MP4 filename: "./finale.mp4"
+      // Leave empty "" to show the celebratory built-in reveal card during testing.
+      finaleVideoUrl: "",
+
+      // Set to false when generating final QR codes for Christmas Day
+      showTestBar: true,
+
+      storageKey: "sealed_vault_quest_v1"
+    };
+
+    // Unified stage parameters (same challenge for both Haruki & Yuki)
+    const STAGE_TUNING = {
+      1: { count: 5, ordered: true, puddles: 2 },              // Whispering Braziers
+      2: { gridSize: 4, pathLength: 7, flashMs: 450 },         // Sunken Causeway
+      3: { layout: "hard" },                                   // Rune Boulders
+      4: { notes: 5, tempoMs: 430 },                           // Crystal Resonance
+      5: { layout: "hard" },                                   // Sunbeam Mirrors
+      6: { targetCount: 8, showMs: 1000, spawnMs: 1200, hasDecoys: true }, // Spirit Hide-and-Seek
+      7: { ringCount: 3, coupled: true },                      // Relic Rings
+      8: { mode: "timing", rounds: 3, speed: 1.55 }            // Vault Charge
+    };
+
+    // Drop custom photo paths here later (e.g., "avatars/nana_gramfer.png")
+    const AVATAR_IMAGES = {
+      mum_dad: "",
+      nana_gramfer: "",
+      vick_chris: "",
+      georgie_josh: "",
+      haruki: "",
+      yuki: ""
+    };
+
+    /* =========================================================================
+       2. CAST DATA (GIVERS & RECIPIENTS)
+       ========================================================================= */
+    const GIVERS = {
+      mum_dad: {
+        id: "mum_dad",
+        en: "Mum & Dad",
+        shortEn: "Mum&Dad",
+        pairShortEn: "Mum & Dad",
+        ja: "ママ＆パパ",
+        gem: "🔶",
+        color: "#f5c84c"
+      },
+      nana_gramfer: {
+        id: "nana_gramfer",
+        en: "Nana & Granfer",
+        shortEn: "Nana",
+        pairShortEn: "Nana & Granfer",
+        ja: "ナナ＆グランファー",
+        gem: "💚",
+        color: "#38d989"
+      },
+      vick_chris: {
+        id: "vick_chris",
+        en: "Aunty Vicki, Uncle Chris, Erica & Ida",
+        shortEn: "Vicki+",
+        pairShortEn: "Vicki, Chris, Erica & Ida",
+        ja: "ヴィッキーおばさん、クリスおじさん、エリカ＆アイダ",
+        gem: "💠",
+        color: "#4cd4f5"
+      },
+      georgie_josh: {
+        id: "georgie_josh",
+        en: "Aunty Georgie, Uncle Josh and Rosie",
+        shortEn: "Georgie+",
+        pairShortEn: "Georgie, Josh & Rosie",
+        ja: "ジョージーおばさん、ジョシュおじさん＆ロージー",
+        gem: "❤️",
+        color: "#f25c5c"
+      }
+    };
+
+    const RECIPIENTS = {
+      haruki: { id: "haruki", en: "Haruki", ja: "ハルキ", age: 10 },
+      yuki:   { id: "yuki",   en: "Yuki",   ja: "ユウキ", age: 5 }
+    };
+
+  // Custom stylized SVG portraits for the entire family
+    const SVG_AVATARS = {
+      mum_dad: `<svg viewBox="0 0 64 64">
+        <defs>
+          <radialGradient id="md-bg" cx="50%" cy="35%" r="70%">
+            <stop offset="0%" stop-color="#29483b"/>
+            <stop offset="100%" stop-color="#111d18"/>
+          </radialGradient>
+          <linearGradient id="mum-skin" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f9d8bc"/>
+            <stop offset="100%" stop-color="#e5b892"/>
+          </linearGradient>
+          <linearGradient id="dad-skin" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f4c7a4"/>
+            <stop offset="100%" stop-color="#dca47d"/>
+          </linearGradient>
+          <linearGradient id="dad-hair" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#6e533b"/>
+            <stop offset="60%" stop-color="#473323"/>
+            <stop offset="100%" stop-color="#2e2016"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#md-bg)"/>
+        <circle cx="32" cy="32" r="28" fill="none" stroke="#f5ce5b" stroke-opacity="0.22" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <circle cx="18.5" cy="12.5" r="5.5" fill="#2b1d16"/>
+        <path d="M14.5 11 Q18.5 6.5 22.5 11" fill="none" stroke="#4a3428" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M7.5 31 C7 20 12 15 18.5 15 C25 15 30 20 29.5 31 Z" fill="#2b1d16"/>
+        <rect x="15.5" y="39.5" width="6" height="7" rx="2.5" fill="#dfb08a"/>
+        <path d="M3 64 C4.5 51 11 46.5 18.5 46.5 C26 46.5 31 51 32.5 64 Z" fill="#c9713b" stroke="#85441c" stroke-width="1.2"/>
+        <path d="M12.5 47.5 L18.5 53.5 L24.5 47.5" fill="none" stroke="#f5ce5b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M9.2 28 C9.2 37 13.2 42.5 18.5 42.5 C23.8 42.5 27.8 37 27.8 28 C27.8 21.5 23.8 18.5 18.5 18.5 C13.2 18.5 9.2 21.5 9.2 28 Z" fill="url(#mum-skin)"/>
+        <ellipse cx="12.5" cy="33.8" rx="2" ry="1.1" fill="#e88778" fill-opacity="0.35"/>
+        <ellipse cx="24.5" cy="33.8" rx="2" ry="1.1" fill="#e88778" fill-opacity="0.35"/>
+        <path d="M15 36.2 Q18.5 40.5 22 36.2 Z" fill="#ffffff" stroke="#b55852" stroke-width="1" stroke-linejoin="round"/>
+        <path d="M12.4 29.6 Q14.2 27.8 16 29.6" fill="none" stroke="#1c1410" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M21 29.6 Q22.8 27.8 24.6 29.6" fill="none" stroke="#1c1410" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M9.2 27.5 C9.2 19 13.5 15.5 18.5 15.5 C23.5 15.5 27.8 19 27.8 27.5 L25.6 23.5 L23.5 26.2 L21.2 22.8 L18.8 26.2 L16.2 22.8 L13.8 26.2 L11.5 23.4 Z" fill="#2b1d16"/>
+        <circle cx="14.1" cy="29.4" r="3.6" fill="#ffffff" fill-opacity="0.12" stroke="#523522" stroke-width="1.25"/>
+        <circle cx="22.9" cy="29.4" r="3.6" fill="#ffffff" fill-opacity="0.12" stroke="#523522" stroke-width="1.25"/>
+        <path d="M17.7 29.1 Q18.5 28.4 19.3 29.1" fill="none" stroke="#f5ce5b" stroke-width="1.1"/>
+        <line x1="9.2" y1="28.8" x2="10.5" y2="29.1" stroke="#f5ce5b" stroke-width="1"/>
+        <line x1="26.5" y1="29.1" x2="27.8" y2="28.8" stroke="#f5ce5b" stroke-width="1"/>
+        <rect x="42" y="38.5" width="7" height="8" rx="2.5" fill="#d39b74"/>
+        <path d="M31.5 64 C33 50.5 38.5 45.5 45.5 45.5 C52.5 45.5 58.5 50.5 60.5 64 Z" fill="#2e67b8" stroke="#183b70" stroke-width="1.2"/>
+        <path d="M39 46.5 L45.5 53.5 L52 46.5" fill="none" stroke="#f5ce5b" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        <ellipse cx="35.3" cy="29.5" rx="1.9" ry="3.3" fill="#e0ab84"/>
+        <ellipse cx="55.7" cy="29.5" rx="1.9" ry="3.3" fill="#e0ab84"/>
+        <path d="M36.2 24 C36.2 35.5 40 41.5 45.5 41.5 C51 41.5 54.8 35.5 54.8 24 C54.8 16.5 50.8 13.5 45.5 13.5 C40.2 13.5 36.2 16.5 36.2 24 Z" fill="url(#dad-skin)"/>
+        <path d="M37.2 31.5 C37.8 37.8 41.2 41.2 45.5 41.2 C49.8 41.2 53.2 37.8 53.8 31.5 C51.5 33.8 48.8 34.4 45.5 34.4 C42.2 34.4 39.5 33.8 37.2 31.5 Z" fill="#5e5752" fill-opacity="0.34"/>
+        <path d="M41.5 34.6 Q45.5 33.4 49.5 34.6" fill="none" stroke="#5e5752" stroke-width="1.4" stroke-opacity="0.45" stroke-linecap="round"/>
+        <path d="M38.8 24.4 L43.4 25.1" fill="none" stroke="#3a291c" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M47.6 25.1 L52.2 24.4" fill="none" stroke="#3a291c" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="41.2" cy="27.2" r="1.65" fill="#2c4a63"/>
+        <circle cx="49.8" cy="27.2" r="1.65" fill="#2c4a63"/>
+        <circle cx="40.7" cy="26.7" r="0.55" fill="#ffffff"/>
+        <circle cx="49.3" cy="26.7" r="0.55" fill="#ffffff"/>
+        <path d="M45.5 27.8 L44.8 31.8 L46.4 32.1" fill="none" stroke="#b87f5a" stroke-width="1.1" stroke-linecap="round"/>
+        <path d="M42.2 36.4 Q45.5 38.6 48.8 36.4" fill="none" stroke="#9e584e" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M35.8 25 C35 15 39.5 9.5 46.5 10 C52.5 10.4 56 15.5 55.2 25 L53.6 20.5 C49.5 18.2 41.5 18.2 37.4 20.5 Z" fill="url(#dad-hair)"/>
+        <path d="M38.5 14.5 Q45.5 11.5 52.5 14.8" fill="none" stroke="#967858" stroke-width="1.2" stroke-linecap="round" opacity="0.75"/>
+      </svg>`,
+      nana_gramfer: `<svg viewBox="0 0 64 64">
+        <defs>
+          <radialGradient id="ng-bg" cx="50%" cy="35%" r="70%">
+            <stop offset="0%" stop-color="#29483b"/>
+            <stop offset="100%" stop-color="#111d18"/>
+          </radialGradient>
+          <linearGradient id="nana-skin" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f7d2b4"/>
+            <stop offset="100%" stop-color="#e3b18d"/>
+          </linearGradient>
+          <linearGradient id="granfer-skin" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f2bfa0"/>
+            <stop offset="100%" stop-color="#d99a78"/>
+          </linearGradient>
+          <linearGradient id="nana-hair" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e6cfa1"/>
+            <stop offset="60%" stop-color="#cbb07c"/>
+            <stop offset="100%" stop-color="#a88e5b"/>
+          </linearGradient>
+          <linearGradient id="granfer-hair" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="65%" stop-color="#e3e8e6"/>
+            <stop offset="100%" stop-color="#c2cbc7"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#ng-bg)"/>
+        <circle cx="32" cy="32" r="28" fill="none" stroke="#38d989" stroke-opacity="0.24" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <path d="M6 48 L7.5 24 C8 15 13 11.5 18.5 11.5 C24 11.5 29 15 29.5 24 L30.5 48 Z" fill="url(#nana-hair)"/>
+        <circle cx="8.6" cy="33.5" r="1.6" fill="none" stroke="#f5ce5b" stroke-width="1.1"/>
+        <circle cx="28.4" cy="33.5" r="1.6" fill="none" stroke="#f5ce5b" stroke-width="1.1"/>
+        <rect x="15.5" y="38.5" width="6" height="7" rx="2.5" fill="#dfa986"/>
+        <path d="M2.5 64 C4 50 10.5 45 18.5 45 C26.5 45 31.5 50 33 64 Z" fill="#1c2226" stroke="#0d1114" stroke-width="1.2"/>
+        <path d="M3 64 C4.5 51 9 46 13.5 45.5 L16 64 Z" fill="#eef4fa" stroke="#355c8a" stroke-width="1"/>
+        <path d="M32.5 64 C31 51 27.5 46 23.5 45.5 L21 64 Z" fill="#eef4fa" stroke="#355c8a" stroke-width="1"/>
+        <circle cx="8.5" cy="54" r="1.3" fill="#355c8a"/>
+        <circle cx="10.5" cy="59" r="1.3" fill="#355c8a"/>
+        <circle cx="28" cy="54" r="1.3" fill="#355c8a"/>
+        <circle cx="26" cy="59" r="1.3" fill="#355c8a"/>
+        <path d="M14.5 45.5 Q18.5 50.5 22.5 45.5" fill="none" stroke="#f5ce5b" stroke-width="0.9"/>
+        <circle cx="18.5" cy="49.2" r="1.1" fill="#f5ce5b"/>
+        <path d="M9.6 26.5 C9.6 35.5 13.4 41.2 18.5 41.2 C23.6 41.2 27.4 35.5 27.4 26.5 C27.4 19.5 23.6 16.5 18.5 16.5 C13.4 16.5 9.6 19.5 9.6 26.5 Z" fill="url(#nana-skin)"/>
+        <path d="M11.8 24.4 Q14 23.2 16.2 24.4" fill="none" stroke="#9e8352" stroke-width="1.1" stroke-linecap="round"/>
+        <path d="M20.8 24.4 Q23 23.2 25.2 24.4" fill="none" stroke="#9e8352" stroke-width="1.1" stroke-linecap="round"/>
+        <circle cx="14.2" cy="26.8" r="1.55" fill="#3d5a73"/>
+        <circle cx="22.8" cy="26.8" r="1.55" fill="#3d5a73"/>
+        <circle cx="13.7" cy="26.3" r="0.55" fill="#ffffff"/>
+        <circle cx="22.3" cy="26.3" r="0.55" fill="#ffffff"/>
+        <ellipse cx="12.2" cy="31.2" rx="1.9" ry="1.1" fill="#e88778" fill-opacity="0.34"/>
+        <ellipse cx="24.8" cy="31.2" rx="1.9" ry="1.1" fill="#e88778" fill-opacity="0.34"/>
+        <path d="M14.8 34.8 Q18.5 38.4 22.2 34.8 Q18.5 35.8 14.8 34.8 Z" fill="#ffffff" stroke="#b55852" stroke-width="1" stroke-linejoin="round"/>
+        <path d="M9.4 25.5 C9.4 17.5 13.5 13.5 18.5 13.5 C23.5 13.5 27.6 17.5 27.6 25.5 L25.4 21.8 L23.3 24.2 L21 21.2 L18.5 24.2 L16 21.2 L13.7 24.2 L11.6 21.8 Z" fill="url(#nana-hair)"/>
+        <path d="M13 17 Q18.5 14.5 24 17" fill="none" stroke="#f5e6c4" stroke-width="1" stroke-linecap="round" opacity="0.7"/>
+        <rect x="42.5" y="37" width="7" height="8" rx="2.5" fill="#cf9372"/>
+        <path d="M31.5 64 C33 49.5 38.5 44 46 44 C53.5 44 59.5 49.5 61.5 64 Z" fill="#5da37c" stroke="#34664a" stroke-width="1.2"/>
+        <path d="M39.5 45 L46 52 L52.5 45" fill="none" stroke="#f5ce5b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="46" y1="52" x2="46" y2="62" stroke="#34664a" stroke-width="1.4"/>
+        <circle cx="46" cy="55" r="0.8" fill="#f5ce5b"/>
+        <circle cx="46" cy="58.5" r="0.8" fill="#f5ce5b"/>
+        <ellipse cx="35.8" cy="28" rx="1.9" ry="3.3" fill="#e0a686"/>
+        <ellipse cx="56.2" cy="28" rx="1.9" ry="3.3" fill="#e0a686"/>
+        <path d="M36.6 23 C36.6 34.5 40.4 40.5 46 40.5 C51.6 40.5 55.4 34.5 55.4 23 C55.4 15.5 51.4 12.5 46 12.5 C40.6 12.5 36.6 15.5 36.6 23 Z" fill="url(#granfer-skin)"/>
+        <ellipse cx="40.2" cy="29.5" rx="2.1" ry="1.2" fill="#e06c65" fill-opacity="0.32"/>
+        <ellipse cx="51.8" cy="29.5" rx="2.1" ry="1.2" fill="#e06c65" fill-opacity="0.32"/>
+        <path d="M39 22.8 Q41.4 21.8 43.8 22.8" fill="none" stroke="#d9e0dd" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M48.2 22.8 Q50.6 21.8 53 22.8" fill="none" stroke="#d9e0dd" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="41.6" cy="25.4" r="1.7" fill="#466b85"/>
+        <circle cx="50.4" cy="25.4" r="1.7" fill="#466b85"/>
+        <circle cx="41.1" cy="24.9" r="0.6" fill="#ffffff"/>
+        <circle cx="49.9" cy="24.9" r="0.6" fill="#ffffff"/>
+        <path d="M40.5 33.2 C40.5 38.2 43 40.5 46 40.5 C49 40.5 51.5 38.2 51.5 33.2 L49.6 33.5 C49.4 36.8 47.8 38.2 46 38.2 C44.2 38.2 42.6 36.8 42.4 33.5 Z" fill="url(#granfer-hair)" stroke="#b3bdb9" stroke-width="0.6"/>
+        <path d="M41.4 33.2 Q46 31.4 50.6 33.2 Q46 33.8 41.4 33.2 Z" fill="url(#granfer-hair)" stroke="#b3bdb9" stroke-width="0.6"/>
+        <path d="M42.8 34.4 Q46 37.6 49.2 34.4 Q46 35.3 42.8 34.4 Z" fill="#ffffff" stroke="#a65b53" stroke-width="0.9" stroke-linejoin="round"/>
+        <path d="M36.2 23.5 C35.5 14 40 9 46.2 9.2 C52.4 9.4 56.5 14 55.8 23.5 L54 18.8 C49.8 16.5 42.2 16.5 38 18.8 Z" fill="url(#granfer-hair)"/>
+        <path d="M39.5 13.2 Q46.5 10.5 53 13.5" fill="none" stroke="#b8c2be" stroke-width="1.1" stroke-linecap="round" opacity="0.7"/>
+      </svg>`,
+      vick_chris: `<svg viewBox="0 0 64 64">
+        <defs>
+          <radialGradient id="vc-bg" cx="50%" cy="35%" r="70%">
+            <stop offset="0%" stop-color="#29483b"/>
+            <stop offset="100%" stop-color="#111d18"/>
+          </radialGradient>
+          <linearGradient id="vc-skin-1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f6cbb0"/>
+            <stop offset="100%" stop-color="#dfa786"/>
+          </linearGradient>
+          <linearGradient id="vc-skin-2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fad8c0"/>
+            <stop offset="100%" stop-color="#e5b696"/>
+          </linearGradient>
+          <linearGradient id="erica-hair" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#d4b886"/>
+            <stop offset="100%" stop-color="#a88a58"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#vc-bg)"/>
+        <circle cx="32" cy="32" r="28" fill="none" stroke="#4cd4f5" stroke-opacity="0.24" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <rect x="16" y="31" width="5" height="6" rx="2" fill="#d49c7b"/>
+        <path d="M5 49 C6 39 11 35.5 18.5 35.5 C25.5 35.5 29.5 39 30.5 49 Z" fill="#1e2b3d" stroke="#111924" stroke-width="1"/>
+        <path d="M10.5 19.5 C10.5 28.5 13.8 33.2 18.5 33.2 C23.2 33.2 26.5 28.5 26.5 19.5 C26.5 13.5 23 11 18.5 11 C14 11 10.5 13.5 10.5 19.5 Z" fill="url(#vc-skin-1)"/>
+        <path d="M11.6 25.5 C12.2 30.5 15 33 18.5 33 C22 33 24.8 30.5 25.4 25.5 C23.5 27.2 21 27.6 18.5 27.6 C16 27.6 13.5 27.2 11.6 25.5 Z" fill="#6b5c52" fill-opacity="0.28"/>
+        <path d="M15.4 28.8 Q18.5 31 21.6 28.8" fill="none" stroke="#8f4f47" stroke-width="1.2" stroke-linecap="round"/>
+        <circle cx="15.2" cy="21.5" r="1.4" fill="#23303d"/>
+        <circle cx="21.8" cy="21.5" r="1.4" fill="#23303d"/>
+        <circle cx="14.8" cy="21.1" r="0.45" fill="#ffffff"/>
+        <circle cx="21.4" cy="21.1" r="0.45" fill="#ffffff"/>
+        <circle cx="15.2" cy="21.5" r="2.9" fill="#ffffff" fill-opacity="0.1" stroke="#4f311c" stroke-width="1.15"/>
+        <circle cx="21.8" cy="21.5" r="2.9" fill="#ffffff" fill-opacity="0.1" stroke="#4f311c" stroke-width="1.15"/>
+        <line x1="18.1" y1="21.3" x2="18.9" y2="21.3" stroke="#4f311c" stroke-width="1.1"/>
+        <path d="M10 19.5 C9.5 12 13.5 8 18.8 8.2 C23.8 8.4 27.2 12 26.8 19.5 L25 15.8 L22.2 14.5 L18.5 15.5 L14.8 14.5 L11.8 16 Z" fill="#473426"/>
+        <path d="M35.5 39 L36.8 20 C37.2 12.5 41.2 9.5 46 9.5 C50.8 9.5 54.8 12.5 55.2 20 L56.5 39 Z" fill="#544d47"/>
+        <rect x="43.5" y="32" width="5" height="6" rx="2" fill="#dfa988"/>
+        <path d="M33.5 49 C34.5 39.5 39 36 46 36 C53 36 57.5 39.5 58.5 49 Z" fill="#289c7e" stroke="#165e4b" stroke-width="1"/>
+        <path d="M41.5 36.5 L46 41.5 L50.5 36.5" fill="none" stroke="#f5ce5b" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M38.2 21.5 C38.2 29.8 41.4 34.5 46 34.5 C50.6 34.5 53.8 29.8 53.8 21.5 C53.8 15 50.4 12.5 46 12.5 C41.6 12.5 38.2 15 38.2 21.5 Z" fill="url(#vc-skin-2)"/>
+        <circle cx="42.6" cy="22.8" r="1.45" fill="#283835"/>
+        <circle cx="49.4" cy="22.8" r="1.45" fill="#283835"/>
+        <circle cx="42.2" cy="22.4" r="0.5" fill="#ffffff"/>
+        <circle cx="49" cy="22.4" r="0.5" fill="#ffffff"/>
+        <path d="M42.6 28.8 Q46 32.4 49.4 28.8 Q46 29.8 42.6 28.8 Z" fill="#ffffff" stroke="#b55852" stroke-width="0.9" stroke-linejoin="round"/>
+        <path d="M38 21.5 C37.8 14 41.5 10.5 46 10.5 C50.5 10.5 54.2 14 54 21.5 L52 18 L50 20.4 L48 17.5 L46 20.4 L44 17.5 L42 20.4 L40 18 Z" fill="#544d47"/>
+        <path d="M41 14 Q46 12 51 14" fill="none" stroke="#8c837a" stroke-width="1" stroke-linecap="round" opacity="0.7"/>
+        <path d="M6.5 60 L8 42 C8.5 34.5 12.5 31.5 17.5 31.5 C22.5 31.5 26.5 34.5 27 42 L28 60 Z" fill="url(#erica-hair)"/>
+        <path d="M5 64 C6.5 54 11 50.5 17.5 50.5 C24 50.5 28.5 54 30 64 Z" fill="#e6f0fa" stroke="#5b7ea6" stroke-width="1"/>
+        <path d="M11 52 L11 64 M15 51 L15 64 M19 51 L19 64 M23 52 L23 64" stroke="#7da3cc" stroke-width="1"/>
+        <circle cx="13" cy="58" r="1.4" fill="#f2798f"/>
+        <circle cx="21" cy="59.5" r="1.3" fill="#f5ce5b"/>
+        <path d="M10.2 41.5 C10.2 48.8 13.2 52.8 17.5 52.8 C21.8 52.8 24.8 48.8 24.8 41.5 C24.8 35.8 21.6 33.5 17.5 33.5 C13.4 33.5 10.2 35.8 10.2 41.5 Z" fill="url(#vc-skin-2)"/>
+        <path d="M10.2 42 C10 35 13.5 31.8 17.5 31.8 C21.5 31.8 25 35 24.8 42 C23.2 37.5 20.2 35.5 17.5 35 C14.8 35.5 11.8 37.5 10.2 42 Z" fill="url(#erica-hair)"/>
+        <circle cx="14.4" cy="41.8" r="1.4" fill="#2f483e"/>
+        <circle cx="20.6" cy="41.8" r="1.4" fill="#2f483e"/>
+        <circle cx="14" cy="41.4" r="0.5" fill="#ffffff"/>
+        <circle cx="20.2" cy="41.4" r="0.5" fill="#ffffff"/>
+        <ellipse cx="12.6" cy="45.2" rx="1.7" ry="1" fill="#f08078" fill-opacity="0.4"/>
+        <ellipse cx="22.4" cy="45.2" rx="1.7" ry="1" fill="#f08078" fill-opacity="0.4"/>
+        <path d="M15 47.8 Q17.5 49.4 20 47.8" fill="none" stroke="#c96b63" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M39 42 C39 34.5 42.5 31.5 47 31.5 C51.5 31.5 55 34.5 55 42 Z" fill="#6e533b"/>
+        <path d="M34 64 C35.5 54 40 50.5 47 50.5 C54 50.5 58.5 54 60 64 Z" fill="#181b1e" stroke="#0b0d0e" stroke-width="1"/>
+        <circle cx="41" cy="56" r="0.65" fill="#f5ce5b"/>
+        <circle cx="45" cy="58.5" r="0.65" fill="#f5ce5b"/>
+        <circle cx="49" cy="56.5" r="0.65" fill="#f5ce5b"/>
+        <circle cx="53" cy="59" r="0.65" fill="#f5ce5b"/>
+        <circle cx="43" cy="61.5" r="0.65" fill="#f5ce5b"/>
+        <circle cx="51" cy="62" r="0.65" fill="#f5ce5b"/>
+        <path d="M39.8 41.8 C39.8 49 42.8 53 47 53 C51.2 53 54.2 49 54.2 41.8 C54.2 36.2 51 33.8 47 33.8 C43 33.8 39.8 36.2 39.8 41.8 Z" fill="url(#vc-skin-2)"/>
+        <path d="M39.8 41.5 C39.8 35 43.2 32 47 32 C50.8 32 54.2 35 54.2 41.5 C52.4 37.2 49.6 35.6 47 35 C44.4 35.6 41.6 37.2 39.8 41.5 Z" fill="#6e533b"/>
+        <path d="M39.4 42 Q38.5 47.5 39.6 51" fill="none" stroke="#85664b" stroke-width="0.8" stroke-linecap="round"/>
+        <path d="M54.6 42 Q55.5 47.5 54.4 51" fill="none" stroke="#85664b" stroke-width="0.8" stroke-linecap="round"/>
+        <circle cx="44" cy="42.2" r="1.4" fill="#2d3b42"/>
+        <circle cx="50" cy="42.2" r="1.4" fill="#2d3b42"/>
+        <circle cx="43.6" cy="41.8" r="0.5" fill="#ffffff"/>
+        <circle cx="49.6" cy="41.8" r="0.5" fill="#ffffff"/>
+        <ellipse cx="42.2" cy="45.5" rx="1.6" ry="0.95" fill="#f08078" fill-opacity="0.38"/>
+        <ellipse cx="51.8" cy="45.5" rx="1.6" ry="0.95" fill="#f08078" fill-opacity="0.38"/>
+        <path d="M43.8 47.6 Q47 51.4 50.2 47.6 Z" fill="#ffffff" stroke="#b55852" stroke-width="0.9" stroke-linejoin="round"/>
+      </svg>`,
+      georgie_josh: `<svg viewBox="0 0 64 64">
+        <defs>
+          <radialGradient id="gj-bg" cx="50%" cy="35%" r="70%">
+            <stop offset="0%" stop-color="#29483b"/>
+            <stop offset="100%" stop-color="#111d18"/>
+          </radialGradient>
+          <linearGradient id="gj-skin-f" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f9d7be"/>
+            <stop offset="100%" stop-color="#e4b594"/>
+          </linearGradient>
+          <linearGradient id="gj-skin-m" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f5c9a8"/>
+            <stop offset="100%" stop-color="#dda682"/>
+          </linearGradient>
+          <linearGradient id="rosie-skin" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fce0ca"/>
+            <stop offset="100%" stop-color="#eab99a"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#gj-bg)"/>
+        <circle cx="32" cy="32" r="28" fill="none" stroke="#f25c5c" stroke-opacity="0.24" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <path d="M5 29 C4 16 10 9.5 18.5 9.5 C27 9.5 31 16 30 29 Z" fill="#3a271c"/>
+        <path d="M7.5 16 Q13 11.5 18.5 13 Q24 11.5 28.5 16" fill="none" stroke="#5c4132" stroke-width="1.2" stroke-linecap="round"/>
+        <rect x="15.5" y="37.5" width="6" height="7" rx="2.5" fill="#dfa986"/>
+        <path d="M2 64 C3.5 49 10 43.5 18.5 43.5 C26.5 43.5 31 49 32.5 64 Z" fill="#e8e2d8" stroke="#9e9587" stroke-width="1.2"/>
+        <path d="M12.5 44.5 L18.5 51 L24.5 44.5" fill="none" stroke="#f5ce5b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M9.5 25 C9.5 34.5 13.4 40.5 18.5 40.5 C23.6 40.5 27.5 34.5 27.5 25 C27.5 18 23.6 15 18.5 15 C13.4 15 9.5 18 9.5 25 Z" fill="url(#gj-skin-f)"/>
+        <path d="M11.8 22.8 Q14 21.4 16.2 22.8" fill="none" stroke="#3a271c" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M20.8 22.8 Q23 21.4 25.2 22.8" fill="none" stroke="#3a271c" stroke-width="1.2" stroke-linecap="round"/>
+        <circle cx="14.2" cy="25.5" r="1.65" fill="#2b1b12"/>
+        <circle cx="22.8" cy="25.5" r="1.65" fill="#2b1b12"/>
+        <circle cx="13.7" cy="25" r="0.55" fill="#ffffff"/>
+        <circle cx="22.3" cy="25" r="0.55" fill="#ffffff"/>
+        <ellipse cx="12.2" cy="29.8" rx="1.9" ry="1.1" fill="#e88778" fill-opacity="0.32"/>
+        <ellipse cx="24.8" cy="29.8" rx="1.9" ry="1.1" fill="#e88778" fill-opacity="0.32"/>
+        <path d="M14.8 33.4 Q18.5 37.2 22.2 33.4 Q18.5 34.5 14.8 33.4 Z" fill="#ffffff" stroke="#b55852" stroke-width="1" stroke-linejoin="round"/>
+        <path d="M9.5 23 C8 16.5 13 13.5 18.5 13.5 C24 13.5 29 16.5 27.5 23 C25.5 18.5 21.5 17 18.5 17 C15.5 17 11.5 18.5 9.5 23 Z" fill="#3a271c"/>
+        <g fill="#3a271c" stroke="#24160e" stroke-width="0.7">
+          <ellipse cx="8.8" cy="31.5" rx="2.3" ry="3.2" transform="rotate(-12 8.8 31.5)"/>
+          <ellipse cx="8.2" cy="36.5" rx="2.3" ry="3.2" transform="rotate(-8 8.2 36.5)"/>
+          <ellipse cx="8.4" cy="41.5" rx="2.2" ry="3" transform="rotate(6 8.4 41.5)"/>
+          <path d="M6.6 44.5 Q8.5 49.5 10.6 44.5 Z" fill="#4a3325"/>
+          <ellipse cx="28.2" cy="31.5" rx="2.3" ry="3.2" transform="rotate(12 28.2 31.5)"/>
+          <ellipse cx="28.8" cy="36.5" rx="2.3" ry="3.2" transform="rotate(8 28.8 36.5)"/>
+          <ellipse cx="28.6" cy="41.5" rx="2.2" ry="3" transform="rotate(-6 28.6 41.5)"/>
+          <path d="M26.4 44.5 Q28.5 49.5 30.4 44.5 Z" fill="#4a3325"/>
+        </g>
+        <rect x="42.5" y="36.5" width="7" height="8" rx="2.5" fill="#d39c78"/>
+        <path d="M31.5 64 C33 49 38.5 43.5 46 43.5 C53.5 43.5 59.5 49 61.5 64 Z" fill="#4a5054" stroke="#2a2e30" stroke-width="1.2"/>
+        <path d="M39.5 44.5 L46 51.5 L52.5 44.5" fill="none" stroke="#f5ce5b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <ellipse cx="36" cy="27.5" rx="1.8" ry="3.2" fill="#e0ac88"/>
+        <ellipse cx="56" cy="27.5" rx="1.8" ry="3.2" fill="#e0ac88"/>
+        <path d="M36.8 22.5 C36.8 34 40.5 40 46 40 C51.5 40 55.2 34 55.2 22.5 C55.2 15 51.2 12 46 12 C40.8 12 36.8 15 36.8 22.5 Z" fill="url(#gj-skin-m)"/>
+        <path d="M37.8 30.2 C38.5 36.4 41.8 39.7 46 39.7 C50.2 39.7 53.5 36.4 54.2 30.2 C52 32.5 49.2 33.1 46 33.1 C42.8 33.1 40 32.5 37.8 30.2 Z" fill="#9c7e5e" fill-opacity="0.28"/>
+        <circle cx="41.8" cy="25.2" r="1.65" fill="#2f526e"/>
+        <circle cx="50.2" cy="25.2" r="1.65" fill="#2f526e"/>
+        <circle cx="41.3" cy="24.7" r="0.55" fill="#ffffff"/>
+        <circle cx="49.7" cy="24.7" r="0.55" fill="#ffffff"/>
+        <path d="M41.8 33.5 Q46 37.6 50.2 33.5 Q46 34.6 41.8 33.5 Z" fill="#ffffff" stroke="#a65b53" stroke-width="1" stroke-linejoin="round"/>
+        <rect x="38.2" y="22.4" width="6.8" height="5.2" rx="1.4" fill="#ffffff" fill-opacity="0.1" stroke="#1e242b" stroke-width="1.25"/>
+        <rect x="47" y="22.4" width="6.8" height="5.2" rx="1.4" fill="#ffffff" fill-opacity="0.1" stroke="#1e242b" stroke-width="1.25"/>
+        <line x1="45" y1="24.4" x2="47" y2="24.4" stroke="#1e242b" stroke-width="1.25"/>
+        <path d="M36.4 23 C35.8 13.5 40 8.5 46.5 8.8 C52.5 9.2 56.2 14 55.6 23 L54 18.5 C50 16.5 42 16.5 38 18.5 Z" fill="#6e5034"/>
+        <path d="M39 13 Q46 10.2 53 13.2" fill="none" stroke="#9c7852" stroke-width="1.2" stroke-linecap="round" opacity="0.8"/>
+        <path d="M21 64 C22 55.5 26 52.5 32 52.5 C38 52.5 42 55.5 43 64 Z" fill="#f5efe4" stroke="#b8ae9e" stroke-width="1"/>
+        <path d="M24.5 64 L25.5 54.5 L38.5 54.5 L39.5 64 Z" fill="#3b6ea5" stroke="#22446b" stroke-width="1.1"/>
+        <line x1="27" y1="52.5" x2="27" y2="55" stroke="#3b6ea5" stroke-width="2"/>
+        <line x1="37" y1="52.5" x2="37" y2="55" stroke="#3b6ea5" stroke-width="2"/>
+        <circle cx="29" cy="58.5" r="1.2" fill="#f5ce5b"/>
+        <circle cx="35" cy="58.5" r="1.2" fill="#ffffff"/>
+        <circle cx="32" cy="61" r="1.2" fill="#f2798f"/>
+        <circle cx="32" cy="45.5" r="7.5" fill="url(#rosie-skin)" stroke="#d49e7e" stroke-width="0.8"/>
+        <path d="M29 38.5 Q31.5 35.5 34.5 38.5" fill="none" stroke="#a86e48" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M31 38 Q33 35.2 36 38.2" fill="none" stroke="#c78b63" stroke-width="1" stroke-linecap="round"/>
+        <circle cx="29.3" cy="44.8" r="1.55" fill="#2c4d69"/>
+        <circle cx="34.7" cy="44.8" r="1.55" fill="#2c4d69"/>
+        <circle cx="28.9" cy="44.3" r="0.55" fill="#ffffff"/>
+        <circle cx="34.3" cy="44.3" r="0.55" fill="#ffffff"/>
+        <ellipse cx="27.4" cy="47.4" rx="1.7" ry="1" fill="#f07d7d" fill-opacity="0.45"/>
+        <ellipse cx="36.6" cy="47.4" rx="1.7" ry="1" fill="#f07d7d" fill-opacity="0.45"/>
+        <path d="M29.6 48.8 Q32 51.6 34.4 48.8 Z" fill="#d95b66" stroke="#a63c46" stroke-width="0.8" stroke-linejoin="round"/>
+      </svg>`,
+      haruki: `<svg viewBox="0 0 64 64">
+        <defs>
+          <radialGradient id="haruki-bg" cx="50%" cy="35%" r="70%">
+            <stop offset="0%" stop-color="#29483b"/>
+            <stop offset="100%" stop-color="#111d18"/>
+          </radialGradient>
+          <linearGradient id="haruki-skin" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f8d2ae"/>
+            <stop offset="100%" stop-color="#e3b186"/>
+          </linearGradient>
+          <linearGradient id="haruki-hair" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#453025"/>
+            <stop offset="55%" stop-color="#2c1d15"/>
+            <stop offset="100%" stop-color="#1c120d"/>
+          </linearGradient>
+          <linearGradient id="haruki-tunic" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#eb4d34"/>
+            <stop offset="100%" stop-color="#b52b16"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#haruki-bg)"/>
+        <circle cx="32" cy="30" r="26" fill="none" stroke="#f5ce5b" stroke-opacity="0.22" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <rect x="27.5" y="40" width="9" height="9" rx="3" fill="#dca67b"/>
+        <path d="M11 64 C13 50 21 46 32 46 C43 46 51 50 53 64 Z" fill="url(#haruki-tunic)" stroke="#8c1f0e" stroke-width="1.4"/>
+        <path d="M23 47 L32 54 L41 47" fill="none" stroke="#f5ce5b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M19 49 L27 64 L32 64 L24 47 Z" fill="#6b4426" stroke="#f5ce5b" stroke-width="0.9"/>
+        <ellipse cx="17.8" cy="31" rx="2.7" ry="4.3" fill="#e8b88e" stroke="#c59168" stroke-width="1"/>
+        <ellipse cx="46.2" cy="31" rx="2.7" ry="4.3" fill="#e8b88e" stroke="#c59168" stroke-width="1"/>
+        <path d="M17.5 28 C16.5 15 23 8.5 32 8.5 C41 8.5 47.5 15 46.5 28 Z" fill="url(#haruki-hair)"/>
+        <path d="M28 9.5 C29.5 5 35.5 5.5 36.5 9.5 C34 8.5 30.5 8.5 28 9.5 Z" fill="#453025"/>
+        <path d="M19 25 C19 36.5 24.5 43.5 32 43.5 C39.5 43.5 45 36.5 45 25 C45 17 39.5 14 32 14 C24.5 14 19 17 19 25 Z" fill="url(#haruki-skin)"/>
+        <ellipse cx="23.5" cy="33.5" rx="2.6" ry="1.4" fill="#e68a78" fill-opacity="0.32"/>
+        <ellipse cx="40.5" cy="33.5" rx="2.6" ry="1.4" fill="#e68a78" fill-opacity="0.32"/>
+        <path d="M22.5 25.5 Q25.8 24.5 29 25.6" fill="none" stroke="#241711" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M35 25.6 Q38.2 24.5 41.5 25.5" fill="none" stroke="#241711" stroke-width="1.8" stroke-linecap="round"/>
+        <ellipse cx="26" cy="29.3" rx="2.4" ry="2.2" fill="#17110e"/>
+        <ellipse cx="38" cy="29.3" rx="2.4" ry="2.2" fill="#17110e"/>
+        <circle cx="25.2" cy="28.5" r="0.85" fill="#ffffff"/>
+        <circle cx="37.2" cy="28.5" r="0.85" fill="#ffffff"/>
+        <path d="M31.2 33.4 Q32 34.4 33 33.4" fill="none" stroke="#c28b63" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M27.8 37.2 Q32 40.6 36.2 37.2 Q32 38.4 27.8 37.2 Z" fill="#ffffff" stroke="#b55b54" stroke-width="1.1" stroke-linejoin="round"/>
+        <path d="M18.2 26.5 C17.8 14.5 24 9.5 32 9.5 C40 9.5 46.2 14.5 45.8 26.5 L43.6 22.8 L41.4 25.4 L38.8 21.8 L36 25.2 L32.6 21.6 L29.4 25.2 L26.4 21.8 L23.4 25.4 L20.8 22.6 Z" fill="url(#haruki-hair)"/>
+        <path d="M24 14.5 Q32 11.5 40 14.5" fill="none" stroke="#5c4234" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
+      </svg>`,
+      yuki: `<svg viewBox="0 0 64 64">
+        <defs>
+          <radialGradient id="yuki-bg" cx="50%" cy="35%" r="70%">
+            <stop offset="0%" stop-color="#29483b"/>
+            <stop offset="100%" stop-color="#111d18"/>
+          </radialGradient>
+          <linearGradient id="yuki-skin" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fad7b6"/>
+            <stop offset="100%" stop-color="#e6b78e"/>
+          </linearGradient>
+          <linearGradient id="yuki-hair" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#5e4332"/>
+            <stop offset="55%" stop-color="#3f2b1f"/>
+            <stop offset="100%" stop-color="#291b13"/>
+          </linearGradient>
+          <linearGradient id="yuki-tunic" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#275ec4"/>
+            <stop offset="100%" stop-color="#15387d"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#yuki-bg)"/>
+        <circle cx="32" cy="31" r="25" fill="none" stroke="#3cf0a0" stroke-opacity="0.22" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <rect x="28" y="42" width="8" height="8" rx="3" fill="#dfa97e"/>
+        <path d="M12 64 C14 51 22 47 32 47 C42 47 50 51 52 64 Z" fill="url(#yuki-tunic)" stroke="#0e2554" stroke-width="1.4"/>
+        <path d="M23.5 48 L32 55 L40.5 48" fill="none" stroke="#f5ce5b" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M45 50 L37 64 L32 64 L40 48 Z" fill="#6b4426" stroke="#f5ce5b" stroke-width="0.9"/>
+        <ellipse cx="17.5" cy="33" rx="2.6" ry="4" fill="#eab990" stroke="#c7946b" stroke-width="1"/>
+        <ellipse cx="46.5" cy="33" rx="2.6" ry="4" fill="#eab990" stroke="#c7946b" stroke-width="1"/>
+        <path d="M16.5 32 C15.8 17 22.5 10 32 10 C41.5 10 48.2 17 47.5 32 Z" fill="url(#yuki-hair)"/>
+        <path d="M18.8 27 C18.8 38.5 24.4 45 32 45 C39.6 45 45.2 38.5 45.2 27 C45.2 18.5 39.6 15.5 32 15.5 C24.4 15.5 18.8 18.5 18.8 27 Z" fill="url(#yuki-skin)"/>
+        <ellipse cx="23.2" cy="35.2" rx="2.9" ry="1.6" fill="#eb8878" fill-opacity="0.38"/>
+        <ellipse cx="40.8" cy="35.2" rx="2.9" ry="1.6" fill="#eb8878" fill-opacity="0.38"/>
+        <path d="M22.8 27.2 Q25.8 26.3 28.8 27.2" fill="none" stroke="#3b281d" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M35.2 27.2 Q38.2 26.3 41.2 27.2" fill="none" stroke="#3b281d" stroke-width="1.4" stroke-linecap="round"/>
+        <ellipse cx="25.8" cy="31" rx="2.7" ry="2.5" fill="#17110e"/>
+        <ellipse cx="38.2" cy="31" rx="2.7" ry="2.5" fill="#17110e"/>
+        <circle cx="24.9" cy="30.1" r="0.95" fill="#ffffff"/>
+        <circle cx="37.3" cy="30.1" r="0.95" fill="#ffffff"/>
+        <path d="M31.2 34.8 Q32 35.8 32.8 34.8" fill="none" stroke="#c48e66" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M28.2 38.6 Q32 41.8 35.8 38.6 Q32 39.6 28.2 38.6 Z" fill="#ffffff" stroke="#b85c56" stroke-width="1.1" stroke-linejoin="round"/>
+        <path d="M17.2 30.5 C16.8 16.5 23.2 10.5 32 10.5 C40.8 10.5 47.2 16.5 46.8 30.5 L44.4 25.5 L42.2 27.8 L39.5 24.2 L36.6 27.6 L33.4 23.8 L30.2 27.6 L27.2 24.2 L24.2 27.8 L21.4 24.8 L19.2 28.2 Z" fill="url(#yuki-hair)"/>
+        <path d="M23.5 16 Q32 13 40.5 16" fill="none" stroke="#755540" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
+      </svg>`
+    };
+
+    function renderAvatarHTML(id, extraClass = "") {
+      const imgUrl = AVATAR_IMAGES[id];
+      const inner = imgUrl
+        ? `<img src="${imgUrl}" alt="${id}" />`
+        : (SVG_AVATARS[id] || "🧑");
+      return `<div class="avatar-frame ${extraClass}">${inner}</div>`;
+    }
+
+    /* =========================================================================
+       3. SEQUENTIAL STAGE DEFINITIONS (4th-Grade Kanji + Furigana)
+       ========================================================================= */
+    const STAGES = [
+      {
+        num: 1,
+        key: "braziers",
+        titleEn: "Trial 1: The Whispering Braziers",
+        titleJa: "<ruby>第<rt>だい</rt></ruby>1の<ruby>挑戦<rt>ちょうせん</rt></ruby>：<ruby>古<rt>ふる</rt></ruby>い<ruby>灯<rt>ひ</rt></ruby>の<ruby>庭<rt>にわ</rt></ruby>",
+        introEn: (g, r) => `${g} found a sealed Crest in the dark courtyard! ${r}, light all the ancient torches without touching the water puddles!`,
+        introJa: (g, r) => `${g}が<ruby>暗<rt>くら</rt></ruby>い<ruby>庭<rt>にわ</rt></ruby>で<ruby>印<rt>しるし</rt></ruby>を<ruby>見<rt>み</rt></ruby>つけたぞ！${r}、<ruby>水<rt>みず</rt></ruby>たまりをさけてすべての<ruby>灯<rt>ひ</rt></ruby>をつけよう！`,
+        winEn: (g) => `${g} cheered! The First Crest blazes with warmth and flies to the Vault Door!`,
+        winJa: (g) => `${g}が<ruby>大<rt>おお</rt></ruby>よろこび！1つ<ruby>目<rt>め</rt></ruby>の<ruby>印<rt>しるし</rt></ruby>が<ruby>光<rt>ひか</rt></ruby>りながら<ruby>門<rt>もん</rt></ruby>へ<ruby>飛<rt>と</rt></ruby>んでいった！`
+      },
+      {
+        num: 2,
+        key: "causeway",
+        titleEn: "Trial 2: The Sunken Causeway",
+        titleJa: "<ruby>第<rt>だい</rt></ruby>2の<ruby>挑戦<rt>ちょうせん</rt></ruby>：きえる<ruby>石<rt>いし</rt></ruby>の<ruby>道<rt>みち</rt></ruby>",
+        introEn: (g, r) => `${g} are stranded across the temple pool! Watch the glowing stones carefully, ${r}, then tap the safe path from memory!`,
+        introJa: (g, r) => `${g}が<ruby>池<rt>いけ</rt></ruby>のむこうにいるぞ！<ruby>光<rt>ひか</rt></ruby>る<ruby>石<rt>いし</rt></ruby>の<ruby>順番<rt>じゅんばん</rt></ruby>をおぼえて、${r}が<ruby>安全<rt>あんぜん</rt></ruby>な<ruby>道<rt>みち</rt></ruby>をわたろう！`,
+        winEn: (g) => `You crossed the water! ${g} hand over the Second Crest!`,
+        winJa: (g) => `ぶじにわたれたぞ！${g}から2つ<ruby>目<rt>め</rt></ruby>の<ruby>印<rt>しるし</rt></ruby>をうけとった！`
+      },
+      {
+        num: 3,
+        key: "boulders",
+        titleEn: "Trial 3: The Rune Boulders",
+        titleJa: "<ruby>第<rt>だい</rt></ruby>3の<ruby>挑戦<rt>ちょうせん</rt></ruby>：<ruby>動<rt>うご</rt></ruby>く<ruby>大岩<rt>おおいわ</rt></ruby>",
+        introEn: (g, r) => `Heavy stones block ${g}'s treasure chest! ${r}, push the boulders onto the glowing golden floor switches!`,
+        introJa: (g, r) => `<ruby>重<rt>おも</rt></ruby>い<ruby>岩<rt>いわ</rt></ruby>が${g}の<ruby>宝箱<rt>たからばこ</rt></ruby>をふさいでいる！${r}、<ruby>岩<rt>いわ</rt></ruby>をおして<ruby>金<rt>きん</rt></ruby>のスイッチにのせよう！`,
+        winEn: (g) => `*CLUNK!* The floor switches lock down and ${g} release the Third Crest!`,
+        winJa: (g) => `ガチャン！スイッチがおされて、${g}が3つ<ruby>目<rt>め</rt></ruby>の<ruby>印<rt>しるし</rt></ruby>をとりだした！`
+      },
+      {
+        num: 4,
+        key: "crystals",
+        titleEn: "Trial 4: The Crystal Resonance",
+        titleJa: "<ruby>第<rt>だい</rt></ruby>4の<ruby>挑戦<rt>ちょうせん</rt></ruby>：<ruby>音<rt>おと</rt></ruby>のクリスタル",
+        introEn: (g, r) => `${g} discovered four singing temple crystals! Listen to their melody and repeat the notes, ${r}!`,
+        introJa: (g, r) => `${g}が<ruby>歌<rt>うた</rt></ruby>う4つのクリスタルを<ruby>見<rt>み</rt></ruby>つけた！${r}、<ruby>音<rt>おと</rt></ruby>と<ruby>光<rt>ひかり</rt></ruby>の<ruby>順番<rt>じゅんばん</rt></ruby>をまねしてたたこう！`,
+        winEn: (g) => `Pure harmony! The crystal barrier shatters for ${g}!`,
+        winJa: (g) => `きれいなハーモニー！${g}の<ruby>前<rt>まえ</rt></ruby>のバリアがとけたぞ！`
+      },
+      {
+        num: 5,
+        key: "mirrors",
+        titleEn: "Trial 5: The Sunbeam Mirrors",
+        titleJa: "<ruby>第<rt>だい</rt></ruby>5の<ruby>挑戦<rt>ちょうせん</rt></ruby>：<ruby>太陽<rt>たいよう</rt></ruby>の<ruby>鏡<rt>かがみ</rt></ruby>",
+        introEn: (g, r) => `${g} aimed the sunbeam, now it needs your help! Tap the angled mirrors so the golden beam hits the Eye, ${r}!`,
+        introJa: (g, r) => `${g}が<ruby>太陽<rt>たいよう</rt></ruby>の<ruby>光<rt>ひかり</rt></ruby>を<ruby>送<rt>おく</rt></ruby>ったぞ！${r}、<ruby>鏡<rt>かがみ</rt></ruby>をタップして<ruby>光<rt>ひかり</rt></ruby>をクリスタルに<ruby>当<rt>あ</rt></ruby>てよう！`,
+        winEn: (g) => `The crystal eye awakens! ${g} salute your sharp aim!`,
+        winJa: (g) => `クリスタルが<ruby>目<rt>め</rt></ruby>を<ruby>覚<rt>さ</rt></ruby>ました！${g}もナイスプレイとほめている！`
+      },
+      {
+        num: 6,
+        key: "spirits",
+        titleEn: "Trial 6: Spirit Hide-and-Seek",
+        titleJa: "<ruby>第<rt>だい</rt></ruby>6の<ruby>挑戦<rt>ちょうせん</rt></ruby>：<ruby>森<rt>もり</rt></ruby>のスピリット",
+        introEn: (g, r) => `Playful forest spirits took ${g}'s Crest! Tap the glowing green spirits as they peek out from the stumps, ${r}!`,
+        introJa: (g, r) => `いたずらな<ruby>森<rt>もり</rt></ruby>のスピリットが${g}の<ruby>印<rt>しるし</rt></ruby>をもっている！${r}、<ruby>出<rt>で</rt></ruby>てくる<ruby>緑<rt>みどり</rt></ruby>のスピリットをタップしよう！`,
+        winEn: (g) => `The spirits giggle and return the Sixth Crest to ${g}!`,
+        winJa: (g) => `スピリットたちが<ruby>笑<rt>わら</rt></ruby>って、${g}に6つ<ruby>目<rt>め</rt></ruby>の<ruby>印<rt>しるし</rt></ruby>をかえしてくれた！`
+      },
+      {
+        num: 7,
+        key: "rings",
+        titleEn: "Trial 7: The Relic Rings",
+        titleJa: "<ruby>第<rt>だい</rt></ruby>7の<ruby>挑戦<rt>ちょうせん</rt></ruby>：<ruby>古代<rt>こだい</rt></ruby>の<ruby>輪<rt>わ</rt></ruby>",
+        introEn: (g, r) => `${g} found an ancient stone lock! Tap the rotating rings until every golden Sun Mark lines up at the top arrow, ${r}!`,
+        introJa: (g, r) => `${g}が<ruby>古<rt>ふる</rt></ruby>い<ruby>石<rt>いし</rt></ruby>のロックを<ruby>見<rt>み</rt></ruby>つけた！${r}、<ruby>輪<rt>わ</rt></ruby>を<ruby>回<rt>まわ</rt></ruby>して<ruby>金<rt>きん</rt></ruby>の<ruby>印<rt>しるし</rt></ruby>を<ruby>上<rt>うえ</rt></ruby>の<ruby>矢印<rt>やじるし</rt></ruby>にそろえよう！`,
+        winEn: (g) => `The mechanism clicks open! Only one Crest remains after ${g}'s gift!`,
+        winJa: (g) => `カチッと<ruby>音<rt>おと</rt></ruby>がして<ruby>開<rt>ひら</rt></ruby>いた！${g}の<ruby>印<rt>しるし</rt></ruby>で、のこりはあと1つだ！`
+      },
+      {
+        num: 8,
+        key: "vault_charge",
+        titleEn: "Final Trial: The Vault Heart",
+        titleJa: "<ruby>最後<rt>さいご</rt></ruby>の<ruby>挑戦<rt>ちょうせん</rt></ruby>：<ruby>門<rt>もん</rt></ruby>の<ruby>力<rt>ちから</rt></ruby>",
+        introEn: (g, r) => `${g} brought the 8th and final Crest! Channel all the energy into the Vault core right now, ${r}!`,
+        introJa: (g, r) => `${g}が8つ<ruby>目<rt>め</rt></ruby>の<ruby>最後<rt>さいご</rt></ruby>の<ruby>印<rt>しるし</rt></ruby>をもってきた！${r}、<ruby>門<rt>もん</rt></ruby>のまんなかに<ruby>力<rt>ちから</rt></ruby>をためよう！`,
+        winEn: (g) => `ALL 8 CRESTS UNLOCKED! With ${g}'s final piece, the Ancient Vault Door is ready to open!`,
+        winJa: (g) => `8つすべての<ruby>印<rt>しるし</rt></ruby>がそろった！${g}の<ruby>最後<rt>さいご</rt></ruby>のピースで、<ruby>古<rt>ふる</rt></ruby>い<ruby>門<rt>もん</rt></ruby>が<ruby>開<rt>ひら</rt></ruby>くぞ！`
+      }
+    ];
+
+    /* =========================================================================
+       3B. CUSTOM INLINE SVG SPRITE LIBRARY (BotW / TotK Ancient Shrine Art)
+       ========================================================================= */
+    const SPRITES = {
+      crestGem: (color = "#f5ce5b") => `
+        <svg class="sprite-svg" viewBox="0 0 64 64">
+          <defs>
+            <linearGradient id="cg_${color.replace("#","")}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+              <stop offset="35%" stop-color="${color}"/>
+              <stop offset="100%" stop-color="#10201a"/>
+            </linearGradient>
+          </defs>
+          <polygon points="32,4 54,26 42,58 22,58 10,26" fill="url(#cg_${color.replace("#","")})" stroke="#fff3c4" stroke-width="2.5"/>
+          <polygon points="32,12 45,27 32,50 19,27" fill="${color}" fill-opacity="0.7" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.2"/>
+          <circle cx="32" cy="27" r="4.5" fill="#ffffff" fill-opacity="0.85"/>
+        </svg>`,
+      brazierOff: () => `
+        <svg class="sprite-svg" viewBox="0 0 64 64">
+          <path d="M14 34 L50 34 L44 50 L20 50 Z" fill="#465850" stroke="#7d968a" stroke-width="2.5"/>
+          <rect x="24" y="50" width="16" height="7" rx="2" fill="#2c3832" stroke="#62786e" stroke-width="2"/>
+          <path d="M18 34 Q32 26 46 34" fill="#242e29" stroke="#5b6e65" stroke-width="2"/>
+          <circle cx="32" cy="42" r="3" fill="#222e28" stroke="#85a193" stroke-width="1.5"/>
+        </svg>`,
+      brazierOn: () => `
+        <svg class="sprite-svg" viewBox="0 0 64 64">
+          <g class="flame-anim">
+            <path d="M32 6 C44 18 46 28 39 36 C35 40 29 40 25 36 C18 28 20 18 32 6 Z" fill="#ff7b1c"/>
+            <path d="M32 14 C39 22 40 30 35 35 C33 37 31 37 29 35 C24 30 25 22 32 14 Z" fill="#ffd24d"/>
+            <ellipse cx="32" cy="31" rx="4.5" ry="6" fill="#fffbe0"/>
+          </g>
+          <path d="M14 36 L50 36 L44 51 L20 51 Z" fill="#5e4a35" stroke="#f5ce5b" stroke-width="2.5"/>
+          <rect x="24" y="51" width="16" height="7" rx="2" fill="#3a2d20" stroke="#a8842a" stroke-width="2"/>
+        </svg>`,
+      sourceFlame: () => `
+        <svg class="sprite-svg-full flame-anim" viewBox="0 0 64 64">
+          <circle cx="32" cy="34" r="22" fill="#ff8c24" fill-opacity="0.28"/>
+          <path d="M32 6 C47 20 50 35 42 47 C37 53 27 53 22 47 C14 35 17 20 32 6 Z" fill="#ff6a14" stroke="#ffd86b" stroke-width="2"/>
+          <path d="M32 16 C41 26 42 36 37 44 C34 48 30 48 27 44 C22 36 23 26 32 16 Z" fill="#ffd54f"/>
+          <ellipse cx="32" cy="39" rx="6" ry="8" fill="#fffde8"/>
+        </svg>`,
+      puddle: () => `
+        <svg class="sprite-svg-full" viewBox="0 0 64 64">
+          <ellipse cx="32" cy="34" rx="24" ry="18" fill="#1c78b8" fill-opacity="0.55" stroke="#3de8ff" stroke-width="2.2"/>
+          <ellipse cx="32" cy="34" rx="15" ry="10" fill="none" stroke="#9ff4ff" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <path d="M32 18 C36 24 37 28 32 30 C27 28 28 24 32 18 Z" fill="#aef7ff"/>
+        </svg>`,
+      stoneTile: (mode = "idle") => {
+        const stroke = mode === "glow" ? "#3cf0a0" : mode === "wrong" ? "#f25c6b" : "#5d7369";
+        const glow = mode === "glow" ? "#3cf0a0" : mode === "wrong" ? "#f25c6b" : "#3a4d44";
+        return `
+          <svg class="sprite-svg" viewBox="0 0 64 64">
+            <rect x="6" y="6" width="52" height="52" rx="10" fill="none" stroke="${stroke}" stroke-width="2.5"/>
+            <circle cx="32" cy="32" r="14" fill="none" stroke="${glow}" stroke-width="2.5" stroke-dasharray="8 4"/>
+            ${mode === "foot"
+              ? `<circle cx="32" cy="32" r="8" fill="#f5ce5b"/><circle cx="32" cy="32" r="4" fill="#fffbe0"/>`
+              : mode === "glow"
+              ? `<polygon points="32,16 37,27 48,32 37,37 32,48 27,37 16,32 27,27" fill="#3cf0a0"/>`
+              : mode === "wrong"
+              ? `<path d="M22 22 L42 42 M42 22 L22 42" stroke="#f25c6b" stroke-width="4" stroke-linecap="round"/>`
+              : `<circle cx="32" cy="32" r="4" fill="#5d7369"/>`
+            }
+          </svg>`;
+      },
+      hero: () => `
+        <svg class="sprite-svg-full" viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="24" fill="#18362a" stroke="#f5ce5b" stroke-width="2.5"/>
+          <path d="M16 28 Q32 6 48 28 L44 33 L20 33 Z" fill="#2db874"/>
+          <circle cx="32" cy="34" r="10" fill="#f7d1ad"/>
+          <circle cx="28" cy="33" r="1.8" fill="#111"/>
+          <circle cx="36" cy="33" r="1.8" fill="#111"/>
+          <path d="M20 50 Q32 41 44 50" fill="#2db874" stroke="#f5ce5b" stroke-width="2"/>
+        </svg>`,
+      boulder: (locked = false) => `
+        <svg class="sprite-svg-full" viewBox="0 0 64 64">
+          <rect x="8" y="8" width="48" height="48" rx="10" fill="${locked ? "#3c5439" : "#44544d"}" stroke="${locked ? "#f5ce5b" : "#7e968b"}" stroke-width="3"/>
+          <path d="M20 20 L44 20 L44 44 L20 44 Z" fill="none" stroke="${locked ? "#3cf0a0" : "#2b3631"}" stroke-width="2.5"/>
+          <circle cx="32" cy="32" r="7" fill="${locked ? "#f5ce5b" : "#2b3631"}" stroke="${locked ? "#fff7cc" : "#6c8277"}" stroke-width="2"/>
+        </svg>`,
+      floorSwitch: () => `
+        <svg class="sprite-svg" viewBox="0 0 64 64">
+          <polygon points="32,8 56,32 32,56 8,32" fill="#3a3014" stroke="#f5ce5b" stroke-width="3"/>
+          <polygon points="32,18 46,32 32,46 18,32" fill="#f5ce5b" fill-opacity="0.45"/>
+        </svg>`,
+      crystal: (color) => `
+        <svg class="sprite-svg" viewBox="0 0 64 64">
+          <polygon points="32,4 50,24 42,58 22,58 14,24" fill="${color}" stroke="#ffffff" stroke-opacity="0.85" stroke-width="2.5"/>
+          <polygon points="32,4 42,26 32,58 22,26" fill="#ffffff" fill-opacity="0.28"/>
+          <line x1="32" y1="4" x2="32" y2="58" stroke="#ffffff" stroke-opacity="0.5" stroke-width="1.5"/>
+        </svg>`,
+      sunEmitter: () => `
+        <svg class="sprite-svg-full" viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="14" fill="#ffd859" stroke="#fff7cc" stroke-width="2.5"/>
+          <g stroke="#f5ce5b" stroke-width="3" stroke-linecap="round">
+            <line x1="32" y1="6" x2="32" y2="14"/><line x1="32" y1="50" x2="32" y2="58"/>
+            <line x1="6" y1="32" x2="14" y2="32"/><line x1="50" y1="32" x2="58" y2="32"/>
+            <line x1="13" y1="13" x2="19" y2="19"/><line x1="45" y1="45" x2="51" y2="51"/>
+            <line x1="51" y1="13" x2="45" y2="19"/><line x1="19" y1="45" x2="13" y2="51"/>
+          </g>
+        </svg>`,
+      shrineEye: (awake = false) => `
+        <svg class="sprite-svg-full" viewBox="0 0 64 64">
+          <path d="M6 32 Q32 10 58 32 Q32 54 6 32 Z" fill="${awake ? "#3d3312" : "#1c2823"}" stroke="${awake ? "#f5ce5b" : "#789286"}" stroke-width="3"/>
+          <circle cx="32" cy="32" r="10" fill="${awake ? "#3cf0a0" : "#3a4f46"}" stroke="${awake ? "#fff5bd" : "#6b8278"}" stroke-width="2"/>
+          <circle cx="32" cy="32" r="4.5" fill="${awake ? "#ffffff" : "#111916"}"/>
+        </svg>`,
+      mirror: (type) => `
+        <svg class="sprite-svg-full" viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="22" fill="#172c31" stroke="#3de8ff" stroke-opacity="0.5" stroke-width="2"/>
+          ${type === "/"
+            ? `<line x1="14" y1="50" x2="50" y2="14" stroke="#c8f8ff" stroke-width="7" stroke-linecap="round"/><line x1="14" y1="50" x2="50" y2="14" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>`
+            : `<line x1="14" y1="14" x2="50" y2="50" stroke="#c8f8ff" stroke-width="7" stroke-linecap="round"/><line x1="14" y1="14" x2="50" y2="50" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>`
+          }
+        </svg>`,
+      blocker: () => `
+        <svg class="sprite-svg-full" viewBox="0 0 64 64">
+          <rect x="6" y="6" width="52" height="52" rx="8" fill="#32403a" stroke="#5c7168" stroke-width="3"/>
+          <path d="M14 24 L50 24 M14 40 L50 40 M32 6 L32 24 M22 24 L22 40 M42 40 L42 58" stroke="#1e2723" stroke-width="2.5"/>
+        </svg>`,
+      stump: () => `
+        <svg class="sprite-svg" viewBox="0 0 64 64">
+          <ellipse cx="32" cy="46" rx="22" ry="10" fill="#2d2319" stroke="#5e4a35" stroke-width="2.5"/>
+          <path d="M12 34 L16 46 Q32 52 48 46 L52 34 Z" fill="#463525"/>
+          <ellipse cx="32" cy="34" rx="20" ry="8" fill="#1a140e" stroke="#6d563e" stroke-width="2.5"/>
+        </svg>`,
+      forestSpirit: () => `
+        <svg class="sprite-svg-full spirit-pop" viewBox="0 0 64 64">
+          <circle cx="32" cy="34" r="22" fill="#3cf0a0" fill-opacity="0.22"/>
+          <path d="M22 48 C18 34 22 20 32 16 C42 20 46 34 42 48 Z" fill="#78e8a5" stroke="#e3fff0" stroke-width="2"/>
+          <path d="M32 8 C38 6 44 12 38 18 C32 20 26 14 32 8 Z" fill="#3cf0a0" stroke="#c8ffe5" stroke-width="1.5"/>
+          <circle cx="27" cy="32" r="2.6" fill="#102119"/>
+          <circle cx="37" cy="32" r="2.6" fill="#102119"/>
+          <path d="M29 38 Q32 41 35 38" stroke="#102119" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </svg>`,
+      shadowDecoy: () => `
+        <svg class="sprite-svg-full spirit-pop" viewBox="0 0 64 64">
+          <circle cx="32" cy="34" r="22" fill="#f25c6b" fill-opacity="0.24"/>
+          <path d="M18 46 C14 30 22 14 32 14 C42 14 50 30 46 46 L39 40 L32 48 L25 40 Z" fill="#4d192b" stroke="#f25c6b" stroke-width="2.5"/>
+          <polygon points="24,28 30,32 24,34" fill="#ffdf6b"/>
+          <polygon points="40,28 34,32 40,34" fill="#ffdf6b"/>
+        </svg>`
+    };
+
+    /* =========================================================================
+       3C. LIVE CANVAS PARTICLE & EMBER ENGINE (60fps Shrine Atmosphere)
+       ========================================================================= */
+    const FX = (() => {
+      const canvas = document.getElementById("fx-canvas");
+      const ctx = canvas.getContext("2d");
+      let W = 0, H = 0;
+      const particles = [];
+      const motes = [];
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      // Seed gentle floating Zonai shrine dust motes
+      for (let i = 0; i < 26; i++) {
+        motes.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: 1.2 + Math.random() * 2.2,
+          vy: -0.15 - Math.random() * 0.28,
+          vx: (Math.random() - 0.5) * 0.2,
+          phase: Math.random() * Math.PI * 2,
+          color: Math.random() < 0.55 ? "#3cf0a0" : "#f5ce5b"
+        });
+      }
+
+      function spawn(x, y, opts) {
+        particles.push({
+          x, y,
+          vx: opts.vx,
+          vy: opts.vy,
+          r: opts.r,
+          life: opts.life,
+          maxLife: opts.life,
+          gravity: opts.gravity || 0,
+          color: opts.color
+        });
+      }
+
+      function burst(x, y, color = "#f5ce5b", count = 18) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const spd = 1.6 + Math.random() * 4.2;
+          spawn(x, y, {
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 0.6,
+            r: 2 + Math.random() * 3.2,
+            life: 28 + Math.random() * 20,
+            gravity: 0.08,
+            color: i % 3 === 0 ? "#ffffff" : color
+          });
+        }
+      }
+
+      function burstEl(el, color = "#f5ce5b", count = 18) {
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        burst(r.left + r.width / 2, r.top + r.height / 2, color, count);
+      }
+
+      function ember(x, y) {
+        for (let i = 0; i < 2; i++) {
+          spawn(x + (Math.random() - 0.5) * 14, y + (Math.random() - 0.5) * 14, {
+            vx: (Math.random() - 0.5) * 0.9,
+            vy: -0.8 - Math.random() * 1.4,
+            r: 1.8 + Math.random() * 2.4,
+            life: 18 + Math.random() * 14,
+            gravity: -0.02,
+            color: Math.random() < 0.5 ? "#ff9924" : "#ffe270"
+          });
+        }
+      }
+
+      function splash(x, y) {
+        for (let i = 0; i < 16; i++) {
+          const ang = -Math.PI + Math.random() * Math.PI * 2;
+          const spd = 1.5 + Math.random() * 3.5;
+          spawn(x, y, {
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 1.5,
+            r: 2 + Math.random() * 2.5,
+            life: 24 + Math.random() * 14,
+            gravity: 0.14,
+            color: i % 2 === 0 ? "#3de8ff" : "#b8f7ff"
+          });
+        }
+      }
+
+      function celebrate() {
+        const colors = ["#f5ce5b", "#3cf0a0", "#3de8ff", "#ffffff"];
+        for (let b = 0; b < 4; b++) {
+          setTimeout(() => {
+            burst(W * (0.2 + Math.random() * 0.6), H * (0.25 + Math.random() * 0.35), colors[b % colors.length], 26);
+          }, b * 170);
+        }
+      }
+
+      function loop() {
+        ctx.clearRect(0, 0, W, H);
+
+        // Ambient floating shrine motes
+        for (let i = 0; i < motes.length; i++) {
+          const m = motes[i];
+          m.x += m.vx + Math.sin(m.phase) * 0.15;
+          m.y += m.vy;
+          m.phase += 0.02;
+          if (m.y < -10) { m.y = H + 10; m.x = Math.random() * W; }
+          if (m.x < -10) m.x = W + 10;
+          if (m.x > W + 10) m.x = -10;
+          const alpha = 0.16 + 0.18 * (0.5 + 0.5 * Math.sin(m.phase));
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = m.color;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Active particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += p.gravity;
+          p.life--;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * (0.4 + 0.6 * (p.life / p.maxLife)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+
+      return { burst, burstEl, ember, splash, celebrate };
+    })();
+
+    function triggerShake(el) {
+      if (!el) return;
+      el.classList.remove("shake-hit");
+      void el.offsetWidth;
+      el.classList.add("shake-hit");
+    }
+
+    /* =========================================================================
+       4. WEB AUDIO ANCIENT SHRINE SOUND SYNTHESIZER (Zero External MP3s)
+       ========================================================================= */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function unlockAudio() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      } catch (e) {}
+    }
+
+    function isAudioUnlocked() {
+      return !soundEnabled || (audioCtx && audioCtx.state === "running");
+    }
+
+    ["pointerdown", "touchstart", "click"].forEach(evt => {
+      document.addEventListener(evt, unlockAudio, { passive: true });
+    });
+
+    function playTone(freq, duration = 0.14, type = "triangle", delay = 0, vol = 0.16) {
+      if (!soundEnabled) return;
+      try {
+        unlockAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration);
+      } catch (e) {}
+    }
+
+    function playNoiseBurst(duration = 0.2, filterFreq = 500, vol = 0.12, delay = 0) {
+      if (!soundEnabled) return;
+      try {
+        unlockAudio();
+        if (!audioCtx) return;
+        const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(filterFreq, audioCtx.currentTime + delay);
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(audioCtx.currentTime + delay);
+        noise.stop(audioCtx.currentTime + delay + duration);
+      } catch (e) {}
+    }
+
+    const SFX = {
+      tap: () => { playTone(560, 0.06, "sine", 0, 0.11); playTone(840, 0.05, "triangle", 0.02, 0.06); },
+      step: () => playTone(260, 0.07, "triangle", 0, 0.12),
+      boulder: () => { playNoiseBurst(0.18, 220, 0.16); playTone(120, 0.16, "triangle", 0, 0.14); },
+      ignite: () => { playNoiseBurst(0.22, 900, 0.12); playTone(587.33, 0.14, "sine", 0.03, 0.14); playTone(880, 0.24, "triangle", 0.1, 0.16); },
+      splash: () => { playNoiseBurst(0.24, 1400, 0.14); playTone(240, 0.16, "sawtooth", 0.02, 0.09); playTone(160, 0.2, "sine", 0.1, 0.1); },
+      crystal: (freq, dur = 0.3) => { playTone(freq, dur, "sine", 0, 0.18); playTone(freq * 2, dur * 0.7, "triangle", 0.01, 0.06); },
+      good: () => { playTone(587.33, 0.14, "triangle", 0, 0.15); playTone(880, 0.24, "sine", 0.08, 0.17); playTone(1174.66, 0.22, "sine", 0.14, 0.08); },
+      bad: () => { playTone(180, 0.18, "sawtooth", 0, 0.12); playTone(135, 0.26, "sawtooth", 0.11, 0.12); },
+      crestLock: () => {
+        // Heavy stone clunk + golden latch click + ascending lock-in chime
+        playNoiseBurst(0.14, 240, 0.22, 0);
+        playTone(110, 0.16, "triangle", 0, 0.24);
+        playTone(72, 0.18, "sine", 0.01, 0.22);
+        playTone(340, 0.06, "square", 0.03, 0.08);
+        playTone(659.25, 0.18, "sine", 0.11, 0.15);
+        playTone(987.77, 0.3, "triangle", 0.18, 0.17);
+        playTone(1318.5, 0.34, "sine", 0.24, 0.1);
+      },
+      fanfare: () => {
+        const notes = [523.25, 659.25, 783.99, 987.77, 1046.5];
+        notes.forEach((n, i) => {
+          const d = i === notes.length - 1 ? 0.55 : 0.14;
+          playTone(n, d, "triangle", i * 0.1, 0.18);
+          playTone(n * 2, d * 0.7, "sine", i * 0.1 + 0.02, 0.06);
+        });
+      },
+      doorOpen: () => {
+        // Gentle stone rumble underneath a bright, triumphant ascending Zelda-style reward fanfare!
+        playNoiseBurst(0.85, 180, 0.12, 0);
+        const rise = [392.00, 493.88, 523.25, 659.25, 783.99, 987.77, 1046.50];
+        rise.forEach((n, i) => {
+          playTone(n, 0.26, "triangle", i * 0.095, 0.15);
+          playTone(n * 2, 0.2, "sine", i * 0.095 + 0.01, 0.06);
+        });
+        // Grand shimmering C-major celebratory chord
+        const chordDelay = 0.72;
+        [523.25, 659.25, 783.99, 1046.50, 1318.51].forEach((n, i) => {
+          playTone(n, 0.95, "triangle", chordDelay + i * 0.02, 0.13);
+          playTone(n * 2, 0.75, "sine", chordDelay + i * 0.02, 0.05);
+        });
+      }
+    };
+
+    /* =========================================================================
+       5. STATE MANAGEMENT & URL QR HANDLER
+       ========================================================================= */
+    let state = loadState();
+    let langMode = "both"; // 'both' | 'en' | 'ja'
+    let activeCleanup = null; // cleans up timers/intervals when switching views
+
+    function bi(en, ja) {
+      return `<div class="txt-en">${en}</div><div class="txt-ja">${ja}</div>`;
+    }
+
+    function biInline(en, ja) {
+      return `<span class="txt-en">${en}</span><span class="txt-ja">${ja}</span>`;
+    }
+
+    let viewTransitionSeq = 0;
+    function transitionToView(html, onMounted) {
+      const main = document.getElementById("main-view");
+      const seq = ++viewTransitionSeq;
+      const hasExisting = main.innerHTML.trim().length > 0;
+
+      const mount = () => {
+        if (seq !== viewTransitionSeq) return;
+        main.innerHTML = html;
+        main.classList.remove("view-exit", "view-enter");
+        void main.offsetWidth; // trigger reflow for smooth enter animation
+        main.classList.add("view-enter");
+        if (typeof onMounted === "function") onMounted();
+      };
+
+      if (hasExisting) {
+        main.classList.remove("view-enter");
+        main.classList.add("view-exit");
+        setTimeout(mount, 140);
+      } else {
+        mount();
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(GAME_CONFIG.storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.unlocked)) return parsed;
+        }
+      } catch (e) {}
+      return {
+        // Array of { stage: 1..8, giver: 'mum_dad', recipient: 'haruki', cardKey: 'mum_dad_haruki' }
+        unlocked: []
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(GAME_CONFIG.storageKey, JSON.stringify(state));
+      } catch (e) {}
+      updateHUD();
+      renderTestBar();
+    }
+
+    function updateHUD() {
+      document.getElementById("hud-crest-count").textContent = `${state.unlocked.length} / 8`;
+    }
+
+    function cycleLanguage() {
+      SFX.tap();
+      const order = ["both", "en", "ja"];
+      langMode = order[(order.indexOf(langMode) + 1) % order.length];
+      document.body.className = `lang-${langMode}`;
+      const labels = { both: "EN + 日", en: "EN Only", ja: "日本語" };
+      document.getElementById("btn-lang").textContent = labels[langMode];
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("btn-sound").textContent = soundEnabled ? "🔊" : "🔇";
+      if (soundEnabled) SFX.tap();
+    }
+
+    function clearActiveTimers() {
+      if (typeof activeCleanup === "function") {
+        activeCleanup();
+        activeCleanup = null;
+      }
+    }
+
+    // Triggered by QR URL (?from=nana_gramfer&to=yuki) or simulator buttons
+    function handleCardScan(giverId, recipientId) {
+      clearActiveTimers();
+      SFX.tap();
+
+      if (!GIVERS[giverId] || !RECIPIENTS[recipientId]) {
+        showHub("Unknown card code! Scan one of your family Christmas cards.");
+        return;
+      }
+
+      const cardKey = `${giverId}_${recipientId}`;
+      const existing = state.unlocked.find(u => u.cardKey === cardKey);
+
+      if (existing) {
+        const g = GIVERS[giverId];
+        const r = RECIPIENTS[recipientId];
+        showHub(
+          `<span class="txt-en">You already claimed <strong>${g.en}</strong>'s Crest for <strong>${r.en}</strong> (Socket #${existing.stage})! Scan another card!</span>` +
+          `<div class="txt-ja"><strong>${g.ja}</strong>から<strong>${r.ja}</strong>への<ruby>印<rt>しるし</rt></ruby>（#${existing.stage}）はもうゲットしたよ！べつのカードをスキャンしよう！</div>`
+        );
+        return;
+      }
+
+      if (state.unlocked.length >= 8) {
+        showHub();
+        return;
+      }
+
+      // Sequential stage assignment!
+      const nextStageNum = state.unlocked.length + 1;
+      startTrialStage(nextStageNum, giverId, recipientId);
+    }
+
+    /* =========================================================================
+       6. VIEW 1: ANCIENT VAULT DOOR HUB
+       ========================================================================= */
+    function showHub(customMessageHTML = null, newlyPlacedStage = null) {
+      clearActiveTimers();
+      const count = state.unlocked.length;
+      const isComplete = count >= 8;
+
+      // Arrange 8 sockets in a ring around the door center + SVG rune conduits
+      const angles = [-90, -45, 0, 45, 90, 135, 180, 225];
+      let socketsHTML = "";
+      let circuitsHTML = "";
+      let pendingFly = null;
+
+      for (let i = 1; i <= 8; i++) {
+        const unlockedItem = state.unlocked.find(u => u.stage === i);
+        const rad = (angles[i - 1] * Math.PI) / 180;
+        const radiusPct = 36;
+        const left = 50 + radiusPct * Math.cos(rad);
+        const top = 50 + radiusPct * Math.sin(rad);
+
+        if (unlockedItem && i === newlyPlacedStage) {
+          // Render empty initially, then animate the new crest flying in & locking with a CLUNK!
+          const g = GIVERS[unlockedItem.giver];
+          pendingFly = { stage: i, left, top, giver: g };
+          circuitsHTML += `<line id="circuit-line-${i}" x1="50" y1="50" x2="${left}" y2="${top}" stroke="#3e534a" stroke-width="1" stroke-dasharray="2 2"/>`;
+          socketsHTML += `
+            <div class="crest-socket" id="crest-socket-${i}" style="left:${left}%; top:${top}%;">
+              <span style="font-size:0.75rem; color:#6b7d75; font-weight:800;">${i}</span>
+            </div>`;
+        } else if (unlockedItem) {
+          const g = GIVERS[unlockedItem.giver];
+          circuitsHTML += `<line id="circuit-line-${i}" x1="50" y1="50" x2="${left}" y2="${top}" stroke="${g.color}" stroke-width="1.6" stroke-linecap="round" class="circuit-lit"/>`;
+          socketsHTML += `
+            <div class="crest-socket filled" id="crest-socket-${i}" style="left:${left}%; top:${top}%; border-color:${g.color};">
+              <div class="crest-gem" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">${SPRITES.crestGem(g.color)}</div>
+              <div class="crest-tag">${g.shortEn}</div>
+            </div>`;
+        } else {
+          circuitsHTML += `<line id="circuit-line-${i}" x1="50" y1="50" x2="${left}" y2="${top}" stroke="#3e534a" stroke-width="1" stroke-dasharray="2 2"/>`;
+          socketsHTML += `
+            <div class="crest-socket" id="crest-socket-${i}" style="left:${left}%; top:${top}%;">
+              <span style="font-size:0.75rem; color:#6b7d75; font-weight:800;">${i}</span>
+            </div>`;
+        }
+      }
+
+      const defaultMsg = isComplete
+        ? `<span class="txt-en">All 8 Elemental Crests are locked in place! Tap the glowing Vault Core to open the door!</span>
+           <div class="txt-ja">8つすべての<ruby>印<rt>しるし</rt></ruby>がそろった！まんなかの<ruby>光<rt>ひかり</rt></ruby>をタップして<ruby>門<rt>もん</rt></ruby>を<ruby>開<rt>ひら</rt></ruby>こう！</div>`
+        : `<span class="txt-en">Scan a QR code from your Christmas cards to unlock Crest <strong>#${count + 1} of 8</strong>!</span>
+           <div class="txt-ja">クリスマスカードのQRコードをスキャンして、<strong>${count + 1}つ<ruby>目<rt>め</rt></ruby></strong>の<ruby>印<rt>しるし</rt></ruby>をゲットしよう！</div>`;
+
+      const html = `
+        <div class="hub-layout">
+          <div class="rpg-box">
+            <div class="rpg-speaker">${biInline("ANCIENT VAULT", "<ruby>古<rt>ふる</rt></ruby>い<ruby>門<rt>もん</rt></ruby>")}</div>
+            <div class="rpg-text">${customMessageHTML || defaultMsg}</div>
+          </div>
+
+          <div class="vault-container">
+            <div class="vault-door ${isComplete ? "unlocked-ready" : ""}" id="vault-door-el">
+              <div class="vault-light-burst"></div>
+              <div class="vault-slab vault-slab-left"></div>
+              <div class="vault-slab vault-slab-right"></div>
+              <svg class="vault-circuits" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <circle cx="50" cy="50" r="36" fill="none" stroke="${isComplete ? "#f5ce5b" : "#3a4f46"}" stroke-width="0.9" stroke-dasharray="3 2"/>
+                <circle cx="50" cy="50" r="22" fill="none" stroke="${isComplete ? "#3cf0a0" : "#2f4038"}" stroke-width="0.7"/>
+                ${circuitsHTML}
+              </svg>
+              ${socketsHTML}
+              ${pendingFly ? `<div class="flying-crest" id="flying-crest">${SPRITES.crestGem(pendingFly.giver.color)}</div>` : ""}
+              <div class="vault-core" onclick="${isComplete ? "triggerVaultDoorOpening()" : ""}">
+                <div style="font-size:1.7rem;">${isComplete ? "🔓" : "🔒"}</div>
+                <div style="font-size:0.68rem; font-weight:800; color:var(--gold); margin-top:2px;">
+                  ${isComplete ? "OPEN!" : `${count}/8`}
+                </div>
+              </div>
+            </div>
+
+            ${isComplete ? `<button class="btn-primary" style="max-width:360px;" onclick="triggerVaultDoorOpening()">${biInline("✨ OPEN THE VAULT ✨", "✨ <ruby>門<rt>もん</rt></ruby>を<ruby>開<rt>ひら</rt></ruby>く ✨")}</button>` : ""}
+          </div>
+        </div>
+      `;
+
+      transitionToView(html, () => {
+        if (!pendingFly) return;
+        const flyEl = document.getElementById("flying-crest");
+        const socketEl = document.getElementById(`crest-socket-${pendingFly.stage}`);
+        const circuitEl = document.getElementById(`circuit-line-${pendingFly.stage}`);
+        const doorEl = document.getElementById("vault-door-el");
+        if (!flyEl || !socketEl) return;
+
+        let t1 = null, t2 = null;
+        activeCleanup = () => { clearTimeout(t1); clearTimeout(t2); };
+
+        // Launch the crest from center into its socket
+        t1 = setTimeout(() => {
+          flyEl.style.left = `${pendingFly.left}%`;
+          flyEl.style.top = `${pendingFly.top}%`;
+          flyEl.style.transform = "translate(-50%, -50%) scale(0.92)";
+        }, 180);
+
+        // Lock-in CLUNK + spark burst + circuit illumination upon arrival
+        t2 = setTimeout(() => {
+          flyEl.remove();
+          SFX.crestLock();
+          triggerShake(doorEl);
+          socketEl.classList.add("filled", "just-locked");
+          socketEl.style.borderColor = pendingFly.giver.color;
+          socketEl.innerHTML = `
+            <div class="crest-gem" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">${SPRITES.crestGem(pendingFly.giver.color)}</div>
+            <div class="crest-tag">${pendingFly.giver.shortEn}</div>
+          `;
+          if (circuitEl) {
+            circuitEl.setAttribute("stroke", pendingFly.giver.color);
+            circuitEl.setAttribute("stroke-width", "1.6");
+            circuitEl.removeAttribute("stroke-dasharray");
+            circuitEl.setAttribute("stroke-linecap", "round");
+            circuitEl.classList.add("circuit-lit");
+          }
+          FX.burstEl(socketEl, pendingFly.giver.color, 26);
+          if (isComplete) {
+            setTimeout(() => FX.celebrate(), 320);
+          }
+        }, 820);
+      });
+    }
+
+    let vaultOpeningInProgress = false;
+    function triggerVaultDoorOpening() {
+      if (vaultOpeningInProgress) return;
+      vaultOpeningInProgress = true;
+      SFX.doorOpen();
+      FX.celebrate();
+      const doorEl = document.getElementById("vault-door-el");
+      if (doorEl) {
+        triggerShake(doorEl);
+        doorEl.classList.add("opening");
+      }
+      setTimeout(() => {
+        vaultOpeningInProgress = false;
+        openVaultFinale(true);
+      }, 1180);
+    }
+
+    /* =========================================================================
+       7. VIEW 2: STAGE TRIAL ENGINE & 8 MINI-GAMES
+       ========================================================================= */
+    function startTrialStage(stageNum, giverId, recipientId) {
+      clearActiveTimers();
+      const stage = STAGES[stageNum - 1];
+      const giver = GIVERS[giverId];
+      const recipient = RECIPIENTS[recipientId];
+      const tuning = STAGE_TUNING[stageNum];
+
+      // Phase 1: Centered Intro Briefing (kids read the story, then tap Start Trial)
+      const briefingHTML = `
+        <div style="display:flex; flex-direction:column; gap:14px; max-width:600px; width:100%; margin:auto;">
+          <div class="trial-header">
+            <div class="trial-title">
+              <span class="txt-en">${stage.titleEn}</span>
+              <span class="txt-ja">${stage.titleJa}</span>
+            </div>
+            <div class="difficulty-pill">${recipient.en}</div>
+          </div>
+
+          <div class="cast-strip">
+            <div class="cast-group">
+              ${renderAvatarHTML(giverId)}
+              <div class="cast-label">
+                <span>${biInline("GIVER", "おくり<ruby>主<rt>ぬし</rt></ruby>")}</span>
+                <strong>${giver.en}</strong>
+              </div>
+            </div>
+            <div class="cast-group">
+              ${renderAvatarHTML("haruki", recipientId === "haruki" ? "active-hero" : "")}
+              ${renderAvatarHTML("yuki", recipientId === "yuki" ? "active-hero" : "")}
+            </div>
+          </div>
+
+          <div class="rpg-box" style="border-color:var(--gold); padding:18px 20px;">
+            <div class="rpg-speaker">${giver.en}</div>
+            <div class="rpg-text" style="font-size:1.05rem;">
+              <div class="txt-en">${stage.introEn(giver.en, recipient.en)}</div>
+              <div class="txt-ja">${stage.introJa(giver.ja, recipient.ja)}</div>
+            </div>
+            <div style="margin-top:20px; text-align:center;">
+              <button class="btn-primary" id="btn-launch-trial" style="max-width:320px; font-size:1.08rem; padding:14px 20px;">
+                ${biInline("▶ Start Trial", "▶ ちょうせんをはじめる")}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Phase 2: Full-Screen Play Area (maximises screen real estate once Start Trial is tapped)
+      const launchGameplay = () => {
+        unlockAudio();
+        SFX.tap();
+        const playHTML = `
+          <div class="trial-layout">
+            <div class="trial-header" style="gap:12px;">
+              <div class="cast-group" style="min-width:0;">
+                ${renderAvatarHTML(giverId)}
+                <div class="trial-title" style="min-width:0;">
+                  <span class="txt-en">${stage.titleEn}</span>
+                  <span class="txt-ja">${stage.titleJa}</span>
+                </div>
+              </div>
+              <div class="cast-group">
+                <div class="difficulty-pill">${recipient.en}</div>
+              </div>
+            </div>
+
+            <div class="arena-board" id="arena-board"></div>
+          </div>
+        `;
+
+        transitionToView(playHTML, () => {
+          const board = document.getElementById("arena-board");
+          const onComplete = () => completeStage(stageNum, giverId, recipientId);
+
+          switch (stage.key) {
+            case "braziers":     initBraziersGame(board, tuning, onComplete); break;
+            case "causeway":     initCausewayGame(board, tuning, onComplete); break;
+            case "boulders":     initBouldersGame(board, tuning, onComplete); break;
+            case "crystals":     initCrystalsGame(board, tuning, onComplete); break;
+            case "mirrors":      initMirrorsGame(board, tuning, onComplete); break;
+            case "spirits":      initSpiritsGame(board, tuning, onComplete); break;
+            case "rings":        initRingsGame(board, tuning, onComplete); break;
+            case "vault_charge": initVaultChargeGame(board, tuning, onComplete); break;
+          }
+        });
+      };
+
+      transitionToView(briefingHTML, () => {
+        const launchBtn = document.getElementById("btn-launch-trial");
+        if (launchBtn) launchBtn.onclick = launchGameplay;
+      });
+    }
+
+    function completeStage(stageNum, giverId, recipientId) {
+      clearActiveTimers();
+      SFX.fanfare();
+
+      const cardKey = `${giverId}_${recipientId}`;
+      if (!state.unlocked.some(u => u.cardKey === cardKey)) {
+        state.unlocked.push({
+          stage: stageNum,
+          giver: giverId,
+          recipient: recipientId,
+          cardKey
+        });
+        saveState();
+      }
+
+      const stage = STAGES[stageNum - 1];
+      const giver = GIVERS[giverId];
+
+      const html = `
+        <div class="rpg-box" style="border-color:var(--gold); text-align:center; max-width:560px; margin:auto; width:100%;">
+          <div class="rpg-speaker">${biInline("CREST UNLOCKED!", "<ruby>印<rt>しるし</rt></ruby>ゲット！")}</div>
+          <div style="display:flex; align-items:center; justify-content:center; gap:18px; margin:16px 0;">
+            ${renderAvatarHTML(giverId, "active-hero")}
+            <div style="width:74px; height:74px; display:flex; align-items:center; justify-content:center; animation: pulseGold 1.2s infinite;">${SPRITES.crestGem(giver.color)}</div>
+          </div>
+          <h2 style="margin:8px 0; color:var(--gold);">${biInline(`${giver.en}'s Crest`, `${giver.ja}の<ruby>印<rt>しるし</rt></ruby>`)}</h2>
+          <div class="rpg-text">
+            <div class="txt-en">${stage.winEn(giver.en)}</div>
+            <div class="txt-ja">${stage.winJa(giver.ja)}</div>
+          </div>
+          <div style="margin-top:18px;">
+            <button class="btn-primary" style="max-width:340px;" onclick="showHub(null, ${stageNum})">
+              ${biInline("Place Crest in Vault Door ➡️", "<ruby>門<rt>もん</rt></ruby>にはめる ➡️")}
+            </button>
+          </div>
+        </div>
+      `;
+
+      transitionToView(html, () => FX.celebrate());
+    }
+
+    /* -------------------------------------------------------------------------
+       STAGE 1: THE WHISPERING BRAZIERS (Drag Source Fire to Torches)
+       ------------------------------------------------------------------------- */
+    function initBraziersGame(board, cfg, onWin) {
+      const sourcePos = { x: 50, y: 84 };
+      const positions = cfg.count <= 3
+        ? [
+            { x: 20, y: 22 }, { x: 50, y: 18 }, { x: 80, y: 22 }
+          ].slice(0, cfg.count)
+        : [
+            { x: 18, y: 20 }, { x: 82, y: 20 }, { x: 50, y: 22 }, { x: 16, y: 60 }, { x: 84, y: 60 }
+          ].slice(0, cfg.count);
+
+      const puddlePos = cfg.puddles === 1
+        ? [{ x: 50, y: 52 }]
+        : [{ x: 35, y: 46 }, { x: 65, y: 46 }];
+
+      let litSet = new Set();
+      let isDragging = false;
+      let won = false;
+      let winTimer = null;
+      let splashTimers = [];
+      activeCleanup = () => {
+        clearTimeout(winTimer);
+        splashTimers.forEach(clearTimeout);
+      };
+
+      const promptHTML = cfg.ordered
+        ? bi(
+            `Drag the source fire 🔥 to torches 1 → ${cfg.count} in order! Avoid water 💧`,
+            `<ruby>水<rt>みず</rt></ruby>をよけて、<ruby>火<rt>ひ</rt></ruby>を1から${cfg.count}の<ruby>順番<rt>じゅんばん</rt></ruby>にドラッグしよう！`
+          )
+        : bi(
+            "Drag the source fire 🔥 to every torch while avoiding the water! 💧",
+            "<ruby>水<rt>みず</rt></ruby>をよけながら、<ruby>火<rt>ひ</rt></ruby>をすべての<ruby>灯<rt>ひ</rt></ruby>へドラッグしよう！"
+          );
+
+      board.innerHTML = `
+        <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px; text-align:center;">
+          ${promptHTML}
+        </div>
+        <div class="brazier-field" id="brazier-field">
+          ${puddlePos.map((p, idx) => `<div class="puddle-node" data-puddle="${idx}" style="left:${p.x}%; top:${p.y}%;">${SPRITES.puddle()}</div>`).join("")}
+          ${positions.map((pos, idx) => {
+            const num = idx + 1;
+            return `
+              <div class="brazier-node" style="left:${pos.x}%; top:${pos.y}%;" data-brazier="${num}">
+                <span class="brazier-icon" style="width:100%; height:100%; display:flex; align-items:center; justify-content:center;">${SPRITES.brazierOff()}</span>
+                ${cfg.ordered ? `<span class="brazier-num">${num}</span>` : ""}
+              </div>`;
+          }).join("")}
+          <div class="source-pedestal" id="source-pedestal" style="left:${sourcePos.x}%; top:${sourcePos.y}%;">
+            <span class="source-label">${biInline("DRAG FIRE", "<ruby>火<rt>ひ</rt></ruby>をうごかす")}</span>
+          </div>
+          <div class="drag-flame returning" id="drag-flame" style="left:${sourcePos.x}%; top:${sourcePos.y}%;">${SPRITES.sourceFlame()}</div>
+        </div>
+      `;
+
+      const field = document.getElementById("brazier-field");
+      const flameEl = document.getElementById("drag-flame");
+      const pedestalEl = document.getElementById("source-pedestal");
+      const brazierEls = [...field.querySelectorAll("[data-brazier]")];
+      const puddleEls = [...field.querySelectorAll("[data-puddle]")];
+
+      function syncUI() {
+        brazierEls.forEach(el => {
+          const num = Number(el.dataset.brazier);
+          const isLit = litSet.has(num);
+          el.classList.toggle("lit", isLit);
+          el.querySelector(".brazier-icon").innerHTML = isLit ? SPRITES.brazierOn() : SPRITES.brazierOff();
+        });
+      }
+
+      function returnFlameToSource() {
+        isDragging = false;
+        flameEl.classList.remove("dragging");
+        flameEl.classList.add("returning");
+        flameEl.style.left = `${sourcePos.x}%`;
+        flameEl.style.top = `${sourcePos.y}%`;
+      }
+
+      function moveFlameToClient(clientX, clientY) {
+        const rect = field.getBoundingClientRect();
+        const px = Math.max(22, Math.min(rect.width - 22, clientX - rect.left));
+        const py = Math.max(22, Math.min(rect.height - 22, clientY - rect.top));
+        flameEl.style.left = `${px}px`;
+        flameEl.style.top = `${py}px`;
+        FX.ember(rect.left + px, rect.top + py);
+
+        // Check water puddle collision first
+        const flameR = (flameEl.offsetWidth || 52) * 0.42;
+        for (let i = 0; i < puddlePos.length; i++) {
+          const cx = (puddlePos[i].x / 100) * rect.width;
+          const cy = (puddlePos[i].y / 100) * rect.height;
+          const puddleR = (puddleEls[i].offsetWidth || 52) * 0.44;
+          if (Math.hypot(px - cx, py - cy) < flameR + puddleR) {
+            SFX.splash();
+            FX.splash(rect.left + cx, rect.top + cy);
+            triggerShake(field);
+            const pEl = puddleEls[i];
+            pEl.classList.add("splash");
+            splashTimers.push(setTimeout(() => {
+              pEl.classList.remove("splash");
+            }, 380));
+            litSet.clear();
+            syncUI();
+            returnFlameToSource();
+            return;
+          }
+        }
+
+        // Check torch collision
+        for (let i = 0; i < positions.length; i++) {
+          const num = i + 1;
+          if (litSet.has(num)) continue;
+          const cx = (positions[i].x / 100) * rect.width;
+          const cy = (positions[i].y / 100) * rect.height;
+          const brazierR = (brazierEls[i].offsetWidth || 54) * 0.46;
+          if (Math.hypot(px - cx, py - cy) < flameR + brazierR) {
+            if (cfg.ordered && num !== litSet.size + 1) {
+              SFX.bad();
+              triggerShake(field);
+              litSet.clear();
+              syncUI();
+              returnFlameToSource();
+              return;
+            }
+            SFX.ignite();
+            FX.burstEl(brazierEls[i], "#ffae38", 22);
+            litSet.add(num);
+            syncUI();
+            if (litSet.size === cfg.count) {
+              won = true;
+              isDragging = false;
+              flameEl.classList.remove("dragging");
+              winTimer = setTimeout(onWin, 380);
+            }
+            return;
+          }
+        }
+      }
+
+      function startDrag(e) {
+        if (won) return;
+        e.preventDefault();
+        unlockAudio();
+        SFX.tap();
+        isDragging = true;
+        flameEl.classList.remove("returning");
+        flameEl.classList.add("dragging");
+        try { flameEl.setPointerCapture(e.pointerId); } catch (err) {}
+        moveFlameToClient(e.clientX, e.clientY);
+      }
+
+      flameEl.addEventListener("pointerdown", startDrag);
+      pedestalEl.addEventListener("pointerdown", startDrag);
+
+      flameEl.addEventListener("pointermove", e => {
+        if (!isDragging || won) return;
+        e.preventDefault();
+        moveFlameToClient(e.clientX, e.clientY);
+      });
+
+      const endDrag = () => {
+        if (!isDragging || won) return;
+        returnFlameToSource();
+      };
+      flameEl.addEventListener("pointerup", endDrag);
+      flameEl.addEventListener("pointercancel", endDrag);
+    }
+
+    /* -------------------------------------------------------------------------
+       STAGE 2: THE SUNKEN CAUSEWAY
+       ------------------------------------------------------------------------- */
+    function initCausewayGame(board, cfg, onWin) {
+      const size = cfg.gridSize;
+      // Build a guaranteed contiguous stepping path of exact length cfg.pathLength
+      let path = [];
+      for (let attempt = 0; attempt < 40; attempt++) {
+        const candidate = [];
+        let r = size - 1;
+        let c = Math.floor(size / 2);
+        candidate.push(r * size + c);
+
+        while (candidate.length < cfg.pathLength) {
+          const neighbors = [];
+          if (r > 0) neighbors.push((r - 1) * size + c);
+          if (c > 0) neighbors.push(r * size + (c - 1));
+          if (c < size - 1) neighbors.push(r * size + (c + 1));
+          if (r < size - 1) neighbors.push((r + 1) * size + c);
+          const valid = neighbors.filter(idx => !candidate.includes(idx));
+          if (valid.length === 0) break;
+          const next = valid[Math.floor(Math.random() * valid.length)];
+          candidate.push(next);
+          r = Math.floor(next / size);
+          c = next % size;
+        }
+        if (candidate.length === cfg.pathLength) {
+          path = candidate;
+          break;
+        }
+        if (candidate.length > path.length) path = candidate;
+      }
+
+      let stepIndex = 0;
+      let isShowing = true;
+      let won = false;
+      let timers = [];
+
+      function clearTimers() {
+        timers.forEach(clearTimeout);
+        timers = [];
+      }
+      activeCleanup = clearTimers;
+
+      board.innerHTML = `
+        <div id="causeway-status" style="font-size:0.82rem; color:var(--gold); font-weight:700; margin-bottom:8px; text-align:center;">
+          ${bi("Watch the path...", "よく<ruby>見<rt>み</rt></ruby>ておぼえよう！")}
+        </div>
+        <div class="causeway-grid" id="causeway-grid" style="grid-template-columns:repeat(${size}, 1fr);">
+          ${Array.from({ length: size * size }, (_, i) => `<div class="stone-tile" data-idx="${i}">${SPRITES.stoneTile("idle")}</div>`).join("")}
+        </div>
+        <button class="btn-primary" id="btn-start-causeway" style="margin-top:10px; max-width:260px; display:none;">
+          ${biInline("▶ Start Trial", "▶ はじめる")}
+        </button>
+        <button class="btn-secondary" id="btn-replay-path" style="margin-top:10px; display:none;">
+          ${biInline("👀 Show Path Again", "👀 もう<ruby>一度<rt>いちど</rt></ruby><ruby>見<rt>み</rt></ruby>る")}
+        </button>
+      `;
+
+      const tiles = [...board.querySelectorAll(".stone-tile")];
+      const statusEl = document.getElementById("causeway-status");
+      const startBtn = document.getElementById("btn-start-causeway");
+      const replayBtn = document.getElementById("btn-replay-path");
+
+      function playDemo() {
+        clearTimers();
+        isShowing = true;
+        stepIndex = 0;
+        startBtn.style.display = "none";
+        replayBtn.style.display = "none";
+        tiles.forEach(t => { t.classList.remove("glow", "wrong"); t.innerHTML = SPRITES.stoneTile("idle"); });
+        statusEl.innerHTML = bi("Watch carefully...", "よく<ruby>見<rt>み</rt></ruby>ておぼえよう！");
+
+        path.forEach((tileIdx, i) => {
+          timers.push(setTimeout(() => {
+            tiles.forEach(t => t.classList.remove("glow"));
+            tiles[tileIdx].classList.add("glow");
+            tiles[tileIdx].innerHTML = SPRITES.stoneTile(i === 0 ? "foot" : "glow");
+            SFX.crystal(340 + i * 55, 0.18);
+          }, i * cfg.flashMs + 300));
+        });
+
+        timers.push(setTimeout(() => {
+          tiles.forEach(t => { t.classList.remove("glow"); t.innerHTML = SPRITES.stoneTile("idle"); });
+          isShowing = false;
+          replayBtn.style.display = "inline-block";
+          statusEl.innerHTML = bi(`Your turn! (0/${path.length})`, `きみのばん！ (0/${path.length})`);
+        }, path.length * cfg.flashMs + 450));
+      }
+
+      startBtn.onclick = () => { unlockAudio(); SFX.tap(); playDemo(); };
+      replayBtn.onclick = () => { SFX.tap(); playDemo(); };
+
+      tiles.forEach(tile => {
+        tile.onclick = () => {
+          if (isShowing || won) return;
+          const idx = Number(tile.dataset.idx);
+          // Ignore accidental re-taps on tiles already stepped on
+          if (path.slice(0, stepIndex).includes(idx)) return;
+
+          if (idx === path[stepIndex]) {
+            SFX.good();
+            FX.burstEl(tile, "#3cf0a0", 14);
+            tile.classList.add("glow");
+            tile.innerHTML = SPRITES.stoneTile("glow");
+            stepIndex++;
+            statusEl.innerHTML = bi(`Great! (${stepIndex}/${path.length})`, `すごい！ (${stepIndex}/${path.length})`);
+            if (stepIndex >= path.length) {
+              won = true;
+              isShowing = true;
+              timers.push(setTimeout(onWin, 350));
+            }
+          } else {
+            SFX.bad();
+            triggerShake(board);
+            tile.classList.add("wrong");
+            tile.innerHTML = SPRITES.stoneTile("wrong");
+            isShowing = true;
+            timers.push(setTimeout(playDemo, 700));
+          }
+        };
+      });
+
+      if (!isAudioUnlocked()) {
+        statusEl.innerHTML = bi("Tap Start to see the glowing path!", "スタートをタップして<ruby>光<rt>ひか</rt></ruby>る<ruby>道<rt>みち</rt></ruby>を<ruby>見<rt>み</rt></ruby>よう！");
+        startBtn.style.display = "inline-block";
+      } else {
+        playDemo();
+      }
+    }
+
+    /* -------------------------------------------------------------------------
+       STAGE 3: THE RUNE BOULDERS (Verified Solvable Sokoban-Lite)
+       ------------------------------------------------------------------------- */
+    function initBouldersGame(board, cfg, onWin) {
+      const PRESETS = {
+        easy: {
+          walls: [[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[0,5],[1,5],[2,5],[3,5],[4,5],[5,5],[0,1],[0,2],[0,3],[0,4],[5,1],[5,2],[5,3],[5,4]],
+          switches: [[3,1]],
+          boulders: [[2,2]],
+          player: [1,2]
+        },
+        hard: {
+          walls: [[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[0,5],[1,5],[2,5],[3,5],[4,5],[5,5],[0,1],[0,2],[0,3],[0,4],[5,1],[5,2],[5,3],[5,4],[1,3]],
+          switches: [[1,2], [3,4]],
+          boulders: [[2,2], [3,2]],
+          player: [2,3]
+        }
+      };
+
+      let level, player, boulders;
+      let won = false;
+      let winTimer = null;
+      activeCleanup = () => clearTimeout(winTimer);
+
+      board.innerHTML = `
+        <div class="boulders-layout">
+          <div class="sokoban-grid" id="sokoban-grid"></div>
+          <div style="display:flex; flex-direction:column; align-items:center; gap:12px;">
+            <div class="dpad-controls">
+              <div></div><button class="dpad-btn" id="mv-up">▲</button><div></div>
+              <button class="dpad-btn" id="mv-left">◀</button>
+              <button class="dpad-btn" id="mv-down">▼</button>
+              <button class="dpad-btn" id="mv-right">▶</button>
+            </div>
+            <button class="btn-secondary" id="mv-reset">${biInline("↺ Reset", "↺ やりなおす")}</button>
+          </div>
+        </div>
+      `;
+
+      const gridEl = document.getElementById("sokoban-grid");
+      const isWall = (x, y) => level.walls.some(w => w[0] === x && w[1] === y);
+      const isSwitch = (x, y) => level.switches.some(s => s[0] === x && s[1] === y);
+      const boulderIdx = (x, y) => boulders.findIndex(b => b[0] === x && b[1] === y);
+
+      function renderGrid() {
+        let cells = "";
+        for (let y = 0; y < 6; y++) {
+          for (let x = 0; x < 6; x++) {
+            const w = isWall(x, y);
+            const s = isSwitch(x, y);
+            const b = boulderIdx(x, y) !== -1;
+            const p = player[0] === x && player[1] === y;
+            let content = "";
+            if (p) content = SPRITES.hero();
+            else if (b) content = SPRITES.boulder(s);
+            else if (s) content = SPRITES.floorSwitch();
+            cells += `<div class="soko-cell ${w ? "soko-wall" : ""} ${s ? "soko-switch" : ""}">${content}</div>`;
+          }
+        }
+        gridEl.innerHTML = cells;
+      }
+
+      function resetRoom() {
+        if (won) return;
+        level = PRESETS[cfg.layout];
+        player = [...level.player];
+        boulders = level.boulders.map(b => [...b]);
+        renderGrid();
+      }
+
+      function move(dx, dy) {
+        if (won) return;
+        const nx = player[0] + dx;
+        const ny = player[1] + dy;
+        if (isWall(nx, ny)) return;
+
+        const bIdx = boulderIdx(nx, ny);
+        let lockedSwitch = false;
+        if (bIdx !== -1) {
+          const bx = nx + dx;
+          const by = ny + dy;
+          if (isWall(bx, by) || boulderIdx(bx, by) !== -1) {
+            SFX.bad();
+            triggerShake(gridEl);
+            return;
+          }
+          boulders[bIdx] = [bx, by];
+          lockedSwitch = isSwitch(bx, by);
+          if (lockedSwitch) {
+            SFX.good();
+            FX.burstEl(gridEl, "#f5ce5b", 18);
+          } else {
+            SFX.boulder();
+          }
+        } else {
+          SFX.step();
+        }
+
+        player = [nx, ny];
+        renderGrid();
+
+        const allSolved = level.switches.every(s => boulderIdx(s[0], s[1]) !== -1);
+        if (allSolved) {
+          won = true;
+          winTimer = setTimeout(onWin, 320);
+        }
+      }
+
+      document.getElementById("mv-up").onclick = () => move(0, -1);
+      document.getElementById("mv-down").onclick = () => move(0, 1);
+      document.getElementById("mv-left").onclick = () => move(-1, 0);
+      document.getElementById("mv-right").onclick = () => move(1, 0);
+      document.getElementById("mv-reset").onclick = () => { SFX.tap(); resetRoom(); };
+
+      resetRoom();
+    }
+
+    /* -------------------------------------------------------------------------
+       STAGE 4: THE CRYSTAL RESONANCE
+       ------------------------------------------------------------------------- */
+    function initCrystalsGame(board, cfg, onWin) {
+      const crystals = [
+        { id: 0, color: "#f25c5c", freq: 523.25, icon: "♦️" },
+        { id: 1, color: "#38d989", freq: 659.25, icon: "❇️" },
+        { id: 2, color: "#4cd4f5", freq: 783.99, icon: "💠" },
+        { id: 3, color: "#f5c84c", freq: 880.00, icon: "✴️" }
+      ];
+
+      // Generate a varied melody: never the same crystal back-to-back, and uses all 4 crystals
+      const sequence = [];
+      const minDistinct = Math.min(4, cfg.notes);
+      for (let attempt = 0; attempt < 50; attempt++) {
+        sequence.length = 0;
+        for (let i = 0; i < cfg.notes; i++) {
+          const choices = [0, 1, 2, 3].filter(id => id !== sequence[i - 1]);
+          sequence.push(choices[Math.floor(Math.random() * choices.length)]);
+        }
+        if (new Set(sequence).size >= minDistinct) break;
+      }
+      let userStep = 0;
+      let locked = true;
+      let won = false;
+      let timers = [];
+
+      function clearTimers() {
+        timers.forEach(clearTimeout);
+        timers = [];
+      }
+      activeCleanup = clearTimers;
+
+      board.innerHTML = `
+        <div id="crystal-msg" style="font-size:0.84rem; color:var(--gold); font-weight:700; margin-bottom:6px; text-align:center;">
+          ${bi("Listen to the melody...", "<ruby>音<rt>おと</rt></ruby>をきいてね！")}
+        </div>
+        <div class="crystal-pad-grid">
+          ${crystals.map(c => `<button class="crystal-btn" id="crys-${c.id}" style="background:radial-gradient(circle, ${c.color}44 0%, #101d18 100%); border-color:${c.color}; color:${c.color}; display:flex; align-items:center; justify-content:center;">${SPRITES.crystal(c.color)}</button>`).join("")}
+        </div>
+        <button class="btn-primary" id="btn-start-melody" style="margin-top:8px; max-width:260px; display:none;">
+          ${biInline("🎵 Start Melody", "🎵 メロディをきく")}
+        </button>
+        <button class="btn-secondary" id="btn-hear-again" style="margin-top:8px;">
+          ${biInline("🎵 Hear Again", "🎵 もう<ruby>一度<rt>いちど</rt></ruby>きく")}
+        </button>
+      `;
+
+      const msgEl = document.getElementById("crystal-msg");
+      const startBtn = document.getElementById("btn-start-melody");
+      const hearBtn = document.getElementById("btn-hear-again");
+
+      function flashCrystal(id, dur = 300, withBurst = false) {
+        const el = document.getElementById(`crys-${id}`);
+        if (!el) return;
+        el.classList.add("active");
+        SFX.crystal(crystals[id].freq, dur / 1000);
+        if (withBurst) FX.burstEl(el, crystals[id].color, 14);
+        timers.push(setTimeout(() => el.classList.remove("active"), dur));
+      }
+
+      function playMelody() {
+        clearTimers();
+        locked = true;
+        userStep = 0;
+        startBtn.style.display = "none";
+        hearBtn.style.display = "inline-block";
+        msgEl.innerHTML = bi("Listen...", "<ruby>音<rt>おと</rt></ruby>をきいてね！");
+        sequence.forEach((cId, idx) => {
+          timers.push(setTimeout(() => flashCrystal(cId, cfg.tempoMs * 0.65, false), idx * cfg.tempoMs + 350));
+        });
+        timers.push(setTimeout(() => {
+          locked = false;
+          msgEl.innerHTML = bi(`Repeat the ${cfg.notes} notes! (0/${cfg.notes})`, `${cfg.notes}つの<ruby>音<rt>おと</rt></ruby>をまねしよう！ (0/${cfg.notes})`);
+        }, sequence.length * cfg.tempoMs + 400));
+      }
+
+      startBtn.onclick = () => { unlockAudio(); playMelody(); };
+      hearBtn.onclick = () => { if (!locked && !won) playMelody(); };
+
+      crystals.forEach(c => {
+        document.getElementById(`crys-${c.id}`).onclick = () => {
+          if (locked || won) return;
+          flashCrystal(c.id, 220, true);
+          if (c.id === sequence[userStep]) {
+            userStep++;
+            msgEl.innerHTML = bi(`Nice! (${userStep}/${cfg.notes})`, `いいぞ！ (${userStep}/${cfg.notes})`);
+            if (userStep >= cfg.notes) {
+              won = true;
+              locked = true;
+              timers.push(setTimeout(onWin, 400));
+            }
+          } else {
+            SFX.bad();
+            triggerShake(board);
+            locked = true;
+            msgEl.innerHTML = bi("Oops! Listen again...", "おしい！もう<ruby>一度<rt>いちど</rt></ruby>きいてね！");
+            timers.push(setTimeout(playMelody, 800));
+          }
+        };
+      });
+
+      if (!isAudioUnlocked()) {
+        hearBtn.style.display = "none";
+        startBtn.style.display = "inline-block";
+        msgEl.innerHTML = bi("Tap below to hear the crystals sing!", "下のボタンでクリスタルの<ruby>音<rt>おと</rt></ruby>をきこう！");
+      } else {
+        playMelody();
+      }
+    }
+
+    /* -------------------------------------------------------------------------
+       STAGE 5: THE SUNBEAM MIRRORS
+       ------------------------------------------------------------------------- */
+    function initMirrorsGame(board, cfg, onWin) {
+      // Deterministic grid laser puzzles
+      const LEVELS = {
+        easy: {
+          size: 4,
+          emitter: { x: 0, y: 1, dir: [1, 0] },
+          eye: { x: 3, y: 3 },
+          blockers: [],
+          // '/': reflects [1,0]->[0,-1], [0,1]->[-1,0], [-1,0]->[0,1], [0,-1]->[1,0]
+          // '\': reflects [1,0]->[0,1],  [0,1]->[1,0],  [-1,0]->[0,-1], [0,-1]->[-1,0]
+          mirrors: [
+            { x: 2, y: 1, type: "/" }, // needs '\'
+            { x: 2, y: 3, type: "/" }  // needs '\'
+          ]
+        },
+        hard: {
+          size: 5,
+          emitter: { x: 0, y: 0, dir: [1, 0] },
+          eye: { x: 4, y: 4 },
+          blockers: [{ x: 2, y: 1 }, { x: 2, y: 3 }],
+          mirrors: [
+            { x: 4, y: 0, type: "/" },  // needs '\' -> Down
+            { x: 4, y: 2, type: "\\" }, // needs '/' -> Left
+            { x: 1, y: 2, type: "\\" }, // needs '/' -> Down
+            { x: 1, y: 4, type: "/" }   // needs '\' -> Right to (4,4)
+          ]
+        }
+      };
+
+      const data = JSON.parse(JSON.stringify(LEVELS[cfg.layout]));
+      let won = false;
+      let winTimer = null;
+      activeCleanup = () => clearTimeout(winTimer);
+
+      function traceBeam() {
+        const lit = new Set();
+        let x = data.emitter.x;
+        let y = data.emitter.y;
+        let [dx, dy] = data.emitter.dir;
+        let hitEye = false;
+        const points = [{ x, y }];
+
+        for (let step = 0; step < 30; step++) {
+          x += dx;
+          y += dy;
+          if (x < 0 || y < 0 || x >= data.size || y >= data.size) {
+            points.push({ x: x - dx * 0.45, y: y - dy * 0.45 });
+            break;
+          }
+          if (data.blockers.some(b => b.x === x && b.y === y)) {
+            points.push({ x: x - dx * 0.45, y: y - dy * 0.45 });
+            break;
+          }
+          lit.add(`${x},${y}`);
+          points.push({ x, y });
+
+          if (x === data.eye.x && y === data.eye.y) {
+            hitEye = true;
+            break;
+          }
+          const m = data.mirrors.find(mr => mr.x === x && mr.y === y);
+          if (m) {
+            if (m.type === "/") [dx, dy] = [-dy, -dx];
+            else [dx, dy] = [dy, dx];
+          }
+        }
+        return { lit, hitEye, points };
+      }
+
+      function render() {
+        const { lit, hitEye, points } = traceBeam();
+        let cells = "";
+        for (let y = 0; y < data.size; y++) {
+          for (let x = 0; x < data.size; x++) {
+            const isEmit = data.emitter.x === x && data.emitter.y === y;
+            const isEye = data.eye.x === x && data.eye.y === y;
+            const isBlock = data.blockers.some(b => b.x === x && b.y === y);
+            const mIdx = data.mirrors.findIndex(m => m.x === x && m.y === y);
+            const isLit = lit.has(`${x},${y}`) || isEmit;
+
+            let icon = "";
+            if (isEmit) icon = SPRITES.sunEmitter();
+            else if (isEye) icon = SPRITES.shrineEye(hitEye);
+            else if (isBlock) icon = SPRITES.blocker();
+            else if (mIdx !== -1) icon = SPRITES.mirror(data.mirrors[mIdx].type);
+
+            cells += `<div class="mirror-cell ${mIdx !== -1 ? "clickable" : ""} ${isLit ? "lit-beam" : ""}" data-midx="${mIdx}">${icon}</div>`;
+          }
+        }
+
+        // Convert grid points to SVG percentage coordinates (0..100)
+        const svgPts = points.map(p => `${((p.x + 0.5) / data.size) * 100},${((p.y + 0.5) / data.size) * 100}`).join(" ");
+
+        board.innerHTML = `
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px; text-align:center;">
+            ${bi("Tap the blue mirror tiles to angle the sunbeam!", "<ruby>青<rt>あお</rt></ruby>い<ruby>鏡<rt>かがみ</rt></ruby>をタップして<ruby>光<rt>ひかり</rt></ruby>をまげよう！")}
+          </div>
+          <div class="mirror-stage-wrap">
+            <div class="mirror-grid" style="grid-template-columns:repeat(${data.size}, var(--mirror-cell, 48px));">${cells}</div>
+            <svg class="mirror-beam-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <polyline points="${svgPts}" fill="none" stroke="rgba(245, 206, 91, 0.35)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="${svgPts}" fill="none" stroke="#ffe47a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        `;
+
+        board.querySelectorAll("[data-midx]").forEach(el => {
+          const idx = Number(el.dataset.midx);
+          if (idx === -1) return;
+          el.onclick = () => {
+            if (won) return;
+            SFX.tap();
+            data.mirrors[idx].type = data.mirrors[idx].type === "/" ? "\\" : "/";
+            render();
+            if (traceBeam().hitEye) {
+              won = true;
+              SFX.good();
+              FX.burstEl(board, "#f5ce5b", 26);
+              winTimer = setTimeout(onWin, 450);
+            }
+          };
+        });
+      }
+
+      render();
+    }
+
+    /* -------------------------------------------------------------------------
+       STAGE 6: SPIRIT HIDE-AND-SEEK
+       ------------------------------------------------------------------------- */
+    function initSpiritsGame(board, cfg, onWin) {
+      let caught = 0;
+      let activeHole = -1;
+      let activeIsDecoy = false;
+      let won = false;
+      let loopTimer = null;
+      let hideTimer = null;
+      let winTimer = null;
+
+      activeCleanup = () => {
+        clearInterval(loopTimer);
+        clearTimeout(hideTimer);
+        clearTimeout(winTimer);
+      };
+
+      const scoreHTML = () => bi(
+        `Spirits Gathered: ${caught} / ${cfg.targetCount}`,
+        `あつめたスピリット：${caught} / ${cfg.targetCount}`
+      );
+
+      board.innerHTML = `
+        <div id="spirit-score" style="font-size:0.9rem; font-weight:800; color:var(--emerald); margin-bottom:10px; text-align:center;">
+          ${scoreHTML()}
+        </div>
+        <div class="grove-grid">
+          ${Array.from({ length: 6 }, (_, i) => `<div class="stump-hole" data-hole="${i}">${SPRITES.stump()}</div>`).join("")}
+        </div>
+      `;
+
+      const holes = [...board.querySelectorAll(".stump-hole")];
+      const scoreEl = document.getElementById("spirit-score");
+
+      function spawn() {
+        if (won) return;
+        clearTimeout(hideTimer);
+        holes.forEach(h => (h.innerHTML = SPRITES.stump()));
+        activeHole = Math.floor(Math.random() * 6);
+        activeIsDecoy = cfg.hasDecoys && Math.random() < 0.3;
+        holes[activeHole].innerHTML = activeIsDecoy ? SPRITES.shadowDecoy() : SPRITES.forestSpirit();
+
+        hideTimer = setTimeout(() => {
+          if (activeHole !== -1) holes[activeHole].innerHTML = SPRITES.stump();
+          activeHole = -1;
+        }, cfg.showMs);
+      }
+
+      holes.forEach(hole => {
+        hole.onclick = () => {
+          if (won) return;
+          const idx = Number(hole.dataset.hole);
+          if (idx !== activeHole) return;
+          clearTimeout(hideTimer);
+          activeHole = -1;
+
+          if (activeIsDecoy) {
+            SFX.bad();
+            triggerShake(hole);
+            FX.burstEl(hole, "#f25c6b", 16);
+            hole.innerHTML = SPRITES.stump() + `<span class="float-score" style="color:var(--crimson);">-1</span>`;
+            caught = Math.max(0, caught - 1);
+          } else {
+            SFX.good();
+            FX.burstEl(hole, "#3cf0a0", 18);
+            hole.innerHTML = SPRITES.stump() + `<span class="float-score">+1 ✨</span>`;
+            caught++;
+          }
+
+          scoreEl.innerHTML = scoreHTML();
+          if (caught >= cfg.targetCount) {
+            won = true;
+            clearInterval(loopTimer);
+            winTimer = setTimeout(onWin, 350);
+          }
+        };
+      });
+
+      spawn();
+      loopTimer = setInterval(spawn, cfg.spawnMs);
+    }
+
+    /* -------------------------------------------------------------------------
+       STAGE 7: THE RELIC RINGS
+       ------------------------------------------------------------------------- */
+    function initRingsGame(board, cfg, onWin) {
+      // Angles in 45-degree increments (0..7). 0 = aligned at top!
+      let angles = cfg.ringCount === 2 ? [3, 5] : [2, 5, 6];
+      let visualDeg = angles.map(a => a * 45);
+      const sizes = cfg.ringCount === 2 ? ["92%", "58%"] : ["96%", "68%", "41%"];
+      let won = false;
+      let winTimer = null;
+      activeCleanup = () => clearTimeout(winTimer);
+
+      board.innerHTML = `
+        <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:14px; text-align:center;">
+          ${bi("Tap rings to line up every gold sun mark with the green top arrow!", "<ruby>輪<rt>わ</rt></ruby>をタップして、<ruby>金<rt>きん</rt></ruby>の<ruby>印<rt>しるし</rt></ruby>を<ruby>上<rt>うえ</rt></ruby>の<ruby>緑<rt>みどり</rt></ruby>の<ruby>矢印<rt>やじるし</rt></ruby>にそろえよう！")}
+        </div>
+        <div class="rings-stage">
+          <div class="top-pointer">▼</div>
+          ${angles.map((ang, i) => `
+            <div class="astrolabe-ring" data-ridx="${i}"
+                 style="width:${sizes[i]}; height:${sizes[i]}; transform:rotate(${visualDeg[i]}deg); z-index:${i + 1};">
+              <div class="ring-marker"></div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+
+      const ringEls = [...board.querySelectorAll(".astrolabe-ring")];
+
+      function syncAlignedGlow() {
+        ringEls.forEach((el, i) => el.classList.toggle("aligned", angles[i] === 0));
+      }
+
+      function turnRing(idx) {
+        if (won) return;
+        SFX.step();
+        angles[idx] = (angles[idx] + 1) % 8;
+        visualDeg[idx] += 45;
+        ringEls[idx].style.transform = `rotate(${visualDeg[idx]}deg)`;
+
+        if (cfg.coupled && idx + 1 < angles.length) {
+          angles[idx + 1] = (angles[idx + 1] + 1) % 8;
+          visualDeg[idx + 1] += 45;
+          ringEls[idx + 1].style.transform = `rotate(${visualDeg[idx + 1]}deg)`;
+        }
+
+        syncAlignedGlow();
+        if (angles[idx] === 0) FX.burstEl(ringEls[idx], "#3cf0a0", 12);
+
+        if (angles.every(a => a === 0)) {
+          won = true;
+          SFX.good();
+          FX.burstEl(board, "#f5ce5b", 26);
+          winTimer = setTimeout(onWin, 400);
+        }
+      }
+
+      syncAlignedGlow();
+
+      ringEls.forEach(el => {
+        el.onclick = e => {
+          e.stopPropagation();
+          turnRing(Number(el.dataset.ridx));
+        };
+      });
+    }
+
+    /* -------------------------------------------------------------------------
+       STAGE 8: THE VAULT CHARGE
+       ------------------------------------------------------------------------- */
+    function initVaultChargeGame(board, cfg, onWin) {
+      if (cfg.mode === "mash") {
+        let charge = 2;
+        let won = false;
+
+        board.innerHTML = `
+          <div style="font-weight:800; color:var(--gold); margin-bottom:6px; text-align:center;">
+            ${bi("Tap rapidly to fill the Vault Core!", "すばやくタップして<ruby>力<rt>ちから</rt></ruby>をいっぱいにしよう！")}
+          </div>
+          <div class="gauge-track"><div class="gauge-fill" id="mash-fill" style="width:${(charge / cfg.targetScore) * 100}%;"></div></div>
+          <button class="btn-primary" id="btn-mash" style="max-width:280px; font-size:1.1rem; padding:16px;">
+            ${biInline("⚡ CHANNEL POWER!", "⚡ <ruby>力<rt>ちから</rt></ruby>をためる！")}
+          </button>
+        `;
+
+        const fillEl = document.getElementById("mash-fill");
+        const updateFill = () => {
+          if (fillEl) fillEl.style.width = `${Math.min(100, (charge / cfg.targetScore) * 100)}%`;
+        };
+
+        const drainTimer = setInterval(() => {
+          if (won) return;
+          charge = Math.max(0, charge - cfg.drainPerSec * 0.1);
+          updateFill();
+        }, 100);
+        activeCleanup = () => clearInterval(drainTimer);
+
+        document.getElementById("btn-mash").onclick = () => {
+          if (won) return;
+          SFX.tap();
+          charge += 1.6;
+          updateFill();
+          if (charge >= cfg.targetScore) {
+            won = true;
+            clearInterval(drainTimer);
+            onWin();
+          }
+        };
+      } else {
+        // Timing pulse mode (delta-time normalized so 60Hz and 120Hz screens run at identical speed)
+        let round = 0;
+        let pos = 0;
+        let dir = 1;
+        let won = false;
+        let animId = null;
+        let lastTime = performance.now();
+        activeCleanup = () => cancelAnimationFrame(animId);
+
+        function getZone() {
+          const width = 30 - round * 6; // 30%, 24%, 18%
+          const left = 50 - width / 2;
+          return { left, width };
+        }
+
+        const headerHTML = () => bi(
+          `Stop the pulse inside the gold zone! (${round} / ${cfg.rounds})`,
+          `<ruby>金<rt>きん</rt></ruby>のゾーンでとめよう！ (${round} / ${cfg.rounds})`
+        );
+
+        const initZone = getZone();
+        board.innerHTML = `
+          <div id="timing-header" style="font-weight:800; color:var(--gold); margin-bottom:6px; text-align:center;">
+            ${headerHTML()}
+          </div>
+          <div class="gauge-track">
+            <div class="timing-zone" id="timing-zone" style="left:${initZone.left}%; width:${initZone.width}%;"></div>
+            <div class="timing-needle" id="timing-needle" style="left:0%;"></div>
+          </div>
+          <button class="btn-primary" id="btn-stop-pulse" style="max-width:280px;">
+            ${biInline("⚡ LOCK ENERGY!", "⚡ ここでとめる！")}
+          </button>
+        `;
+
+        const headerEl = document.getElementById("timing-header");
+        const zoneEl = document.getElementById("timing-zone");
+        const needleEl = document.getElementById("timing-needle");
+
+        document.getElementById("btn-stop-pulse").onclick = () => {
+          if (won) return;
+          const z = getZone();
+          if (pos >= z.left && pos <= z.left + z.width) {
+            SFX.good();
+            FX.burstEl(needleEl, "#f5ce5b", 22);
+            round++;
+            if (round >= cfg.rounds) {
+              won = true;
+              cancelAnimationFrame(animId);
+              onWin();
+            } else {
+              const nextZ = getZone();
+              headerEl.innerHTML = headerHTML();
+              zoneEl.style.left = `${nextZ.left}%`;
+              zoneEl.style.width = `${nextZ.width}%`;
+            }
+          } else {
+            SFX.bad();
+            triggerShake(board);
+          }
+        };
+
+        function tick(now) {
+          if (won) return;
+          const dt = Math.min(0.05, (now - lastTime) / 1000);
+          lastTime = now;
+          pos += dir * cfg.speed * (dt * 60);
+          if (pos >= 98) { pos = 98; dir = -1; }
+          if (pos <= 0)  { pos = 0;  dir = 1; }
+          if (needleEl) needleEl.style.left = `${pos}%`;
+          animId = requestAnimationFrame(tick);
+        }
+
+        animId = requestAnimationFrame(tick);
+      }
+    }
+
+    /* =========================================================================
+       8. VIEW 3: FINALE VIDEO REVEAL
+       ========================================================================= */
+    function openVaultFinale(skipSound = false) {
+      clearActiveTimers();
+      if (!skipSound) SFX.doorOpen();
+      const main = document.getElementById("main-view");
+
+      let mediaHTML = "";
+      if (GAME_CONFIG.finaleVideoUrl) {
+        const isMP4 = GAME_CONFIG.finaleVideoUrl.toLowerCase().endsWith(".mp4");
+        mediaHTML = isMP4
+          ? `<video src="${GAME_CONFIG.finaleVideoUrl}" controls autoplay playsinline></video>`
+          : `<iframe src="${GAME_CONFIG.finaleVideoUrl}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+      } else {
+        mediaHTML = `
+          <div style="padding:18px; text-align:center;">
+            <div style="font-size:2.6rem;">🎉🗝️✨</div>
+            <h3 style="color:var(--gold); margin:8px 0;">YOUR QUEST IS COMPLETE!</h3>
+            <p style="font-size:0.85rem; color:var(--text-muted); margin:0;">
+              (Set <code>GAME_CONFIG.finaleVideoUrl</code> to your Google Drive <code>/preview</code> link or local MP4 to play your custom reveal video right inside this frame!)
+            </p>
+          </div>
+        `;
+      }
+
+      const html = `
+        <div class="rpg-box" style="border-color:var(--gold);">
+          <div class="rpg-speaker">${biInline("THE VAULT OPENS!", "<ruby>宝<rt>たから</rt></ruby>のとびら")}</div>
+          <div class="rpg-text">
+            <div class="txt-en">Haruki & Yuki! Together with Mum & Dad, Nana & Granfer, Aunty Vicki, Uncle Chris, Erica & Ida, and Aunty Georgie, Uncle Josh and Rosie, you unlocked the secret!</div>
+            <div class="txt-ja">ハルキとユウキ！みんなと<ruby>力<rt>ちから</rt></ruby>をあわせて、<ruby>古<rt>ふる</rt></ruby>い<ruby>門<rt>もん</rt></ruby>のひみつをときあかしたぞ！</div>
+          </div>
+        </div>
+
+        <div class="finale-frame">${mediaHTML}</div>
+
+        <button class="btn-secondary" style="max-width:300px; align-self:center;" onclick="showHub()">${biInline("⬅️ Back to Vault Door", "⬅️ <ruby>門<rt>もん</rt></ruby>にもどる")}</button>
+      `;
+
+      transitionToView(html);
+    }
+
+    /* =========================================================================
+       9. PLAYTEST SIMULATOR BAR & PARENT OVERRIDE MODAL
+       ========================================================================= */
+    function renderTestBar() {
+      const bar = document.getElementById("test-bar");
+      if (!GAME_CONFIG.showTestBar) {
+        bar.style.display = "none";
+        return;
+      }
+
+      const cards = [];
+      Object.values(GIVERS).forEach(g => {
+        Object.values(RECIPIENTS).forEach(r => {
+          const key = `${g.id}_${r.id}`;
+          const done = state.unlocked.some(u => u.cardKey === key);
+          cards.push(`
+            <button class="test-chip ${done ? "done" : ""}" onclick="handleCardScan('${g.id}','${r.id}')">
+              ${g.gem} ${g.pairShortEn} → ${r.en}
+            </button>
+          `);
+        });
+      });
+
+      bar.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="color:var(--gold);">🧪 QR Card Scan Simulator (Random Order Test)</strong>
+          <button class="hud-btn" style="padding:2px 6px; font-size:0.68rem;" onclick="resetAllProgress()">Reset</button>
+        </div>
+        <div class="test-grid">${cards.join("")}</div>
+      `;
+    }
+
+    // Secret 5-tap parent recovery trigger
+    let tapCount = 0;
+    let tapTimer = null;
+    document.getElementById("secret-parent-trigger").onclick = () => {
+      tapCount++;
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => (tapCount = 0), 1500);
+      if (tapCount >= 5) {
+        tapCount = 0;
+        openParentModal();
+      }
+    };
+
+    function openParentModal() {
+      const list = document.getElementById("parent-socket-list");
+      list.innerHTML = "";
+      Object.values(GIVERS).forEach(g => {
+        Object.values(RECIPIENTS).forEach(r => {
+          const key = `${g.id}_${r.id}`;
+          const isUnlocked = state.unlocked.some(u => u.cardKey === key);
+          const btn = document.createElement("button");
+          btn.className = "test-chip";
+          btn.style.borderColor = isUnlocked ? "var(--emerald)" : "#444";
+          btn.textContent = `${isUnlocked ? "✅" : "⬜"} ${g.pairShortEn} → ${r.en}`;
+          btn.onclick = () => {
+            if (isUnlocked) {
+              state.unlocked = state.unlocked.filter(u => u.cardKey !== key);
+              state.unlocked.forEach((item, idx) => (item.stage = idx + 1));
+            } else if (state.unlocked.length < 8) {
+              state.unlocked.push({
+                stage: state.unlocked.length + 1,
+                giver: g.id,
+                recipient: r.id,
+                cardKey: key
+              });
+            }
+            saveState();
+            openParentModal();
+            showHub();
+          };
+          list.appendChild(btn);
+        });
+      });
+
+      document.getElementById("parent-modal").classList.add("open");
+    }
+
+    function closeParentModal() {
+      document.getElementById("parent-modal").classList.remove("open");
+    }
+
+    function resetAllProgress() {
+      state = { unlocked: [] };
+      saveState();
+      closeParentModal();
+      showHub();
+    }
+
+    function unlockAllDebug() {
+      state.unlocked = [];
+      let num = 1;
+      Object.keys(GIVERS).forEach(gId => {
+        Object.keys(RECIPIENTS).forEach(rId => {
+          state.unlocked.push({ stage: num++, giver: gId, recipient: rId, cardKey: `${gId}_${rId}` });
+        });
+      });
+      saveState();
+      closeParentModal();
+      showHub();
+    }
+
+    /* =========================================================================
+       10. INITIAL BOOT (Reads ?from=...&to=... QR Query Parameters)
+       ========================================================================= */
+    (function boot() {
+      updateHUD();
+      renderTestBar();
+
+      const params = new URLSearchParams(window.location.search);
+      const fromParam = params.get("from");
+      const toParam = params.get("to");
+
+      if (fromParam && toParam) {
+        // Strip query params from URL bar after reading so refreshing doesn't re-trigger
+        try {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        } catch (e) {}
+        handleCardScan(fromParam.toLowerCase(), toParam.toLowerCase());
+      } else {
+        showHub();
+      }
+    })();
+  </script>
+</body>
+</html>
