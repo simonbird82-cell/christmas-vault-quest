@@ -41,6 +41,7 @@
       display: flex;
       justify-content: center;
       min-height: 100dvh;
+      overscroll-behavior-y: contain;
     }
 
     #app-shell {
@@ -101,6 +102,7 @@
       font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
     }
 
     .hud-btn:active {
@@ -428,6 +430,7 @@
       background: #23382e;
       color: var(--emerald);
       border: 1px solid var(--emerald);
+      flex-shrink: 0;
     }
 
     .arena-board {
@@ -448,7 +451,8 @@
     /* Stage 1: Braziers */
     .brazier-field {
       width: 100%;
-      height: 280px;
+      height: min(56dvh, 420px);
+      min-height: 330px;
       position: relative;
       background: radial-gradient(circle, #1e2d26 0%, #101814 100%);
       border-radius: 8px;
@@ -464,12 +468,12 @@
       justify-content: center;
     }
     .brazier-node {
-      width: 54px;
-      height: 54px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       background: #2c3531;
       border: 3px solid #6a7a73;
-      font-size: 1.45rem;
+      font-size: 1.25rem;
       transition: transform 0.15s, box-shadow 0.2s;
       pointer-events: none;
     }
@@ -490,12 +494,12 @@
       border: 1px solid var(--gold-dim);
     }
     .puddle-node {
-      width: 52px;
-      height: 52px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
       background: rgba(45, 145, 220, 0.35);
       border: 2px dashed #4cd4f5;
-      font-size: 1.25rem;
+      font-size: 1.1rem;
       pointer-events: none;
       transition: transform 0.15s, background 0.15s;
     }
@@ -505,8 +509,8 @@
       border-color: var(--crimson);
     }
     .source-pedestal {
-      width: 62px;
-      height: 62px;
+      width: 54px;
+      height: 54px;
       border-radius: 50%;
       background: radial-gradient(circle, #5e310c 0%, #2a1808 100%);
       border: 3px solid var(--gold);
@@ -528,12 +532,12 @@
       pointer-events: none;
     }
     .drag-flame {
-      width: 52px;
-      height: 52px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       background: radial-gradient(circle, #fff2a6 0%, #ff9924 55%, rgba(255, 92, 20, 0.2) 100%);
       box-shadow: 0 0 18px #ff8c24;
-      font-size: 1.7rem;
+      font-size: 1.5rem;
       cursor: grab;
       z-index: 10;
       touch-action: none;
@@ -836,6 +840,17 @@
       flex-direction: column;
       align-items: center;
       gap: 12px;
+    }
+
+    /* PORTRAIT MOBILE COMPACTNESS */
+    @media (max-width: 480px) {
+      header { padding: 8px 10px; }
+      main { padding: 10px; gap: 10px; }
+      .trial-header { padding: 6px 10px; }
+      .trial-title { font-size: 0.86rem; }
+      .arena-board { padding: 10px; }
+      .vault-core { width: 92px; height: 92px; }
+      .crest-socket { width: 52px; height: 52px; }
     }
 
     /* TABLET & WIDE SCREEN OPTIMIZATION (Maximise Play Area Real Estate) */
@@ -1294,7 +1309,7 @@
       finaleVideoUrl: "",
 
       // Set to false when generating final QR codes for Christmas Day
-      showTestBar: false,
+      showTestBar: true,
 
       storageKey: "sealed_vault_quest_v1"
     };
@@ -1330,7 +1345,7 @@
         en: "Mum & Dad",
         shortEn: "Mum&Dad",
         pairShortEn: "Mum & Dad",
-        ja: "ママ＆パパ",
+        ja: "ママ＆ダダ",
         gem: "🔶",
         color: "#f5c84c"
       },
@@ -2664,18 +2679,18 @@
        STAGE 1: THE WHISPERING BRAZIERS (Drag Source Fire to Torches)
        ------------------------------------------------------------------------- */
     function initBraziersGame(board, cfg, onWin) {
-      const sourcePos = { x: 50, y: 84 };
+      const sourcePos = { x: 50, y: 86 };
       const positions = cfg.count <= 3
         ? [
             { x: 20, y: 22 }, { x: 50, y: 18 }, { x: 80, y: 22 }
           ].slice(0, cfg.count)
         : [
-            { x: 18, y: 20 }, { x: 82, y: 20 }, { x: 50, y: 22 }, { x: 16, y: 60 }, { x: 84, y: 60 }
+            { x: 18, y: 66 }, { x: 20, y: 22 }, { x: 50, y: 16 }, { x: 80, y: 22 }, { x: 82, y: 66 }
           ].slice(0, cfg.count);
 
       const puddlePos = cfg.puddles === 1
-        ? [{ x: 50, y: 52 }]
-        : [{ x: 35, y: 46 }, { x: 65, y: 46 }];
+        ? [{ x: 50, y: 50 }]
+        : [{ x: 38, y: 46 }, { x: 62, y: 46 }];
 
       let litSet = new Set();
       let isDragging = false;
@@ -2743,18 +2758,19 @@
 
       function moveFlameToClient(clientX, clientY) {
         const rect = field.getBoundingClientRect();
-        const px = Math.max(22, Math.min(rect.width - 22, clientX - rect.left));
-        const py = Math.max(22, Math.min(rect.height - 22, clientY - rect.top));
+        const flameR = (flameEl.offsetWidth || 44) * 0.36;
+        const clampPad = Math.max(16, flameR);
+        const px = Math.max(clampPad, Math.min(rect.width - clampPad, clientX - rect.left));
+        const py = Math.max(clampPad, Math.min(rect.height - clampPad, clientY - rect.top));
         flameEl.style.left = `${px}px`;
         flameEl.style.top = `${py}px`;
         FX.ember(rect.left + px, rect.top + py);
 
         // Check water puddle collision first
-        const flameR = (flameEl.offsetWidth || 52) * 0.42;
         for (let i = 0; i < puddlePos.length; i++) {
           const cx = (puddlePos[i].x / 100) * rect.width;
           const cy = (puddlePos[i].y / 100) * rect.height;
-          const puddleR = (puddleEls[i].offsetWidth || 52) * 0.44;
+          const puddleR = (puddleEls[i].offsetWidth || 42) * 0.38;
           if (Math.hypot(px - cx, py - cy) < flameR + puddleR) {
             SFX.splash();
             FX.splash(rect.left + cx, rect.top + cy);
@@ -2777,7 +2793,7 @@
           if (litSet.has(num)) continue;
           const cx = (positions[i].x / 100) * rect.width;
           const cy = (positions[i].y / 100) * rect.height;
-          const brazierR = (brazierEls[i].offsetWidth || 54) * 0.46;
+          const brazierR = (brazierEls[i].offsetWidth || 44) * 0.44;
           if (Math.hypot(px - cx, py - cy) < flameR + brazierR) {
             if (cfg.ordered && num !== litSet.size + 1) {
               SFX.bad();
